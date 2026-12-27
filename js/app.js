@@ -80,6 +80,7 @@ function renderProducts() {
 
   visibleProducts.forEach(function (product) {
     let card = document.createElement("div");
+    card.className = "product-card";
 
     let availability =
       product.stock === 0 ? "Sold out" : "In stock: " + product.stock;
@@ -182,6 +183,7 @@ function renderCart() {
     let subtotalPiastres = Math.round(product.price * 100) * line.quantity;
 
     let row = document.createElement("div");
+    row.className = "cart-line";
     row.innerHTML =
       "<p>" +
       product.name +
