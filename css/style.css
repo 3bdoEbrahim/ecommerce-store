@@ -43,7 +43,8 @@ label {
   margin-bottom: 8px;
 }
 
-select, input {
+select,
+input {
   padding: 8px;
   border: 1px solid #ccc;
   border-radius: 4px;
@@ -73,7 +74,7 @@ button:disabled {
   cursor: not-allowed;
 }
 
-#productGrid {
+#productsContainer {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 20px;

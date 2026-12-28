@@ -216,6 +216,9 @@ document
     if (event.target.classList.contains("addToCartBtn")) {
       addToCart(event.target.dataset.id);
     }
+    if (event.target.classList.contains("addToWishlistBtn")) {
+      addToWishlist(event.target.dataset.id);
+    }
   });
 
 renderCart();
@@ -265,3 +268,70 @@ document
       updateCartQuantity(productId, Number(input.value));
     }
   });
+///////////////
+/*wishlist */
+//////////////
+let wishlist = { customerId: "temp", productIds: [] };
+
+function addToWishlist(productId) {
+  let message = document.getElementById("wishlistMessage");
+
+  if (wishlist.productIds.includes(productId)) {
+    message.textContent = "This product is already in your wishlist.";
+    return;
+  }
+
+  wishlist.productIds.push(productId);
+  renderWishlist();
+}
+
+function removeFromWishlist(productId) {
+  wishlist.productIds = wishlist.productIds.filter(function (id) {
+    return id !== productId;
+  });
+  renderWishlist();
+}
+
+function renderWishlist() {
+  let container = document.getElementById("wishlistContainer");
+  let message = document.getElementById("wishlistMessage");
+  container.innerHTML = "";
+  message.textContent = "";
+
+  if (wishlist.productIds.length === 0) {
+    message.textContent = "Your wishlist is empty.";
+    return;
+  }
+
+  wishlist.productIds.forEach(function (productId) {
+    let product = products.find(function (item) {
+      return item.id === productId;
+    });
+    if (!product) {
+      return;
+    }
+
+    let row = document.createElement("div");
+    row.className = "cart-line";
+    row.innerHTML =
+      "<p>" +
+      product.name +
+      " - EGP " +
+      product.price.toFixed(2) +
+      "</p>" +
+      "<button class='removeFromWishlistBtn' data-id='" +
+      product.id +
+      "'>Remove</button>";
+    container.appendChild(row);
+  });
+}
+
+document
+  .getElementById("wishlistContainer")
+  .addEventListener("click", function (event) {
+    if (event.target.classList.contains("removeFromWishlistBtn")) {
+      removeFromWishlist(event.target.dataset.id);
+    }
+  });
+
+renderWishlist();
