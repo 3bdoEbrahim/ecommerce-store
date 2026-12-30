@@ -7,19 +7,22 @@ import { store, saveStore } from "../data.js";
 // 1. Get Current User
 
 export function getCurrentUser() {
-  // Get the logged-in user from sessionStorage
-  let savedUser = sessionStorage.getItem("ecommerce_active_user");
 
-  // If nobody is logged in
-  if (savedUser === null) {
-    return null;
-  }
+    let savedId = sessionStorage.getItem("ecommerce_active_user");
 
-  // Convert JSON text into a JavaScript object
-  return JSON.parse(savedUser);
+    if (savedId === null) {
+        return null;
+    }
+
+    let account = store.accounts.find(function (item) {
+        return item.id === Number(savedId);
+    });
+
+    return account || null;
 }
 
 // 2. Register a New Customer
+
 
 export function register(name, email, password) {
   // Remove extra spaces from name and email
@@ -29,6 +32,18 @@ export function register(name, email, password) {
   // Check if any field is empty
   if (name === "" || email === "" || password.trim() === "") {
     return "All fields are required";
+  }
+
+  // Check email format
+  let emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  if (!emailPattern.test(email)) {
+    return "Invalid email format";
+  }
+
+  // Check password length
+  if (password.length < 8) {
+    return "Password must be at least 8 characters";
   }
 
   // Check if email already exists
@@ -44,11 +59,10 @@ export function register(name, email, password) {
   let newId = 1;
 
   if (store.accounts.length > 0) {
-    // Find the highest existing account ID
     let highestId = Math.max(
       ...store.accounts.map(function (account) {
         return account.id;
-      }),
+      })
     );
 
     newId = highestId + 1;
@@ -59,19 +73,17 @@ export function register(name, email, password) {
     id: newId,
     name: name,
     email: email,
-    role: "customer",
+    role: "customer"
   };
 
   // Create Credentials object separately
   let newCredentials = {
     accountId: newId,
-    password: password,
+    password: password
   };
 
-  // Save Account in accounts collection
+  // Save account and credentials
   store.accounts.push(newAccount);
-
-  // Save password in credentials collection
   store.credentials.push(newCredentials);
 
   // Save everything in localStorage
@@ -112,8 +124,10 @@ export function login(email, password) {
   }
 
   // Save logged-in user in sessionStorage
-  sessionStorage.setItem("ecommerce_active_user", JSON.stringify(account));
-
+  sessionStorage.setItem(
+    "ecommerce_active_user",
+    account.id
+  );
   return "Login successful";
 }
 
@@ -124,4 +138,118 @@ export function logout() {
   sessionStorage.removeItem("ecommerce_active_user");
 
   return "Logout successful";
+}
+
+
+// 5. Add a New Admin
+
+export function addAdmin(name, email, password) {
+  // Check if current user is an admin
+  let currentUser = getCurrentUser();
+
+  if (currentUser === null || currentUser.role !== "admin") {
+    return "Access denied. Admin only";
+  }
+
+  // Remove extra spaces
+  name = name.trim();
+  email = email.trim().toLowerCase();
+
+  // Check empty fields
+  if (name === "" || email === "" || password.trim() === "") {
+    return "All fields are required";
+  }
+
+  // Check email format
+  let emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  if (!emailPattern.test(email)) {
+    return "Invalid email format";
+  }
+
+  // Check password length
+  if (password.length < 8) {
+    return "Password must be at least 8 characters";
+  }
+
+  // Check if email already exists
+  let existingAccount = store.accounts.find(function (account) {
+    return account.email.toLowerCase() === email;
+  });
+
+  if (existingAccount !== undefined) {
+    return "Email already registered";
+  }
+
+  // Generate new ID
+  let newId = 1;
+
+  if (store.accounts.length > 0) {
+    let highestId = Math.max(
+      ...store.accounts.map(function (account) {
+        return account.id;
+      })
+    );
+
+    newId = highestId + 1;
+  }
+
+  // Create Admin Account
+  let newAccount = {
+    id: newId,
+    name: name,
+    email: email,
+    role: "admin"
+  };
+
+  // Create Credentials separately
+  let newCredentials = {
+    accountId: newId,
+    password: password
+  };
+
+  store.accounts.push(newAccount);
+  store.credentials.push(newCredentials);
+
+  saveStore();
+
+  return "Admin added successfully";
+}
+
+// 6. Check if user is logged in
+
+export function isLoggedIn() {
+  return getCurrentUser() !== null;
+}
+// 7. Check if current user is admin
+
+export function isAdmin() {
+  let currentUser = getCurrentUser();
+
+  return currentUser !== null && currentUser.role === "admin";
+}
+// 8. Check if current user is customer
+
+export function isCustomer() {
+  let currentUser = getCurrentUser();
+
+  return currentUser !== null && currentUser.role === "customer";
+}
+// 9. Require Admin Access
+
+export function requireAdmin() {
+  if (!isAdmin()) {
+    return false;
+  }
+
+  return true;
+}
+// 10. Require Login
+
+export function requireLogin() {
+  if (!isLoggedIn()) {
+    return false;
+  }
+
+  return true;
 }

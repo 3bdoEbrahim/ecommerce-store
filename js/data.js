@@ -1,45 +1,96 @@
-//Store, loadStore(), saveStore()
+
+// Store, loadStore(), saveStore()
 
 // 1. Main Store
 
-export let store = {
-  products: [],
-  categories: [],
-  accounts: [],
-  credentials: [],
-  orders: [],
-  carts: [],
-  wishlists: [],
+export var store = {
+    accounts: [],
+    credentials: [],
+    categories: [],
+    products: [],
+    carts: [],
+    wishlists: [],
+    orders: []
 };
 
 // 2. Load Store from localStorage
 
 export function loadStore() {
-  // Get saved data from browser
-  let savedData = localStorage.getItem("ecommerce_store_v1");
 
-  // If no saved data exists, return the empty Store
-  if (savedData === null) {
+    let savedData = localStorage.getItem("ecommerce_store_v1");
+
+    if (savedData === null) {
+        return store;
+    }
+
+    store = JSON.parse(savedData);
+
+    // Support old saved data
+    if (store.credentials === undefined) {
+        store.credentials = [];
+    }
+
     return store;
-  }
-
-  // Convert JSON text into JavaScript object
-  store = JSON.parse(savedData);
-
-  // Support old saved data without credentials
-  if (store.credentials === undefined) {
-    store.credentials = [];
-  }
-
-  return store;
 }
 
 // 3. Save Store in localStorage
 
 export function saveStore() {
-  // Convert Store into JSON text
-  let storeJSON = JSON.stringify(store);
 
-  // Save Store in browser
-  localStorage.setItem("ecommerce_store_v1", storeJSON);
+    let storeJSON = JSON.stringify(store);
+
+    localStorage.setItem("ecommerce_store_v1", storeJSON);
 }
+
+// 4. Initialize Store from JSON files
+
+export async function initializeStore() {
+
+    let savedData = localStorage.getItem("ecommerce_store_v1");
+
+    // Load existing data
+    if (savedData !== null) {
+        loadStore();
+        return;
+    }
+
+    // Fetch JSON files
+    let productsResponse = await fetch("../data/products.json");
+    let categoriesResponse = await fetch("../data/categories.json");
+
+    if (!productsResponse.ok || !categoriesResponse.ok) {
+        throw new Error("Failed to load JSON files");
+    }
+
+    let productsData = await productsResponse.json();
+    let categoriesData = await categoriesResponse.json();
+
+    // Convert categories
+    store.categories = categoriesData.map(function (category, index) {
+        return {
+            id: index + 1,
+            name: category.name
+        };
+    });
+
+    // Convert products
+    store.products = productsData.products.map(function (product) {
+
+        let category = store.categories.find(function (cat) {
+            return cat.name.toLowerCase() === product.category.toLowerCase();
+        });
+
+        return {
+            id: product.id,
+            name: product.title,
+            image: product.thumbnail,
+            categoryId: category ? category.id : null,
+            price: Math.round(product.price * 100),
+            description: product.description,
+            stock: product.stock
+        };
+    });
+
+    saveStore();
+}
+

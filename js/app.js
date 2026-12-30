@@ -1,10 +1,114 @@
-//Connect the JavaScript functions to the HTML interface
 
-import { loadStore } from "./data.js";
+import { initializeStore, store } from "./data.js";
 
-import { getProducts, getProductById } from "./services/product.js";
+import {
+    register,
+    login
+} from "./services/auth.js";
 
-import { getCart, saveCart, getCartTotal } from "./services/cart.js";
+// Initialize Store
+await initializeStore();
 
-// Load saved data
-loadStore();
+
+// Registration
+
+let registerForm = document.getElementById("registerForm");
+
+if (registerForm !== null) {
+
+    registerForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+
+        let name = document.getElementById("registerName").value;
+        let email = document.getElementById("registerEmail").value;
+        let password = document.getElementById("registerPassword").value;
+
+        let result = register(name, email, password);
+
+        let message = document.getElementById("registerMessage");
+
+        message.textContent = result;
+
+        if (result === "Registration successful") {
+            registerForm.reset();
+
+            setTimeout(function () {
+                window.location.href = "login.html";
+            }, 1000);
+        }
+    });
+}
+
+
+// Login
+
+let loginForm = document.getElementById("loginForm");
+
+if (loginForm !== null) {
+
+    loginForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+
+        let email = document.getElementById("loginEmail").value;
+        let password = document.getElementById("loginPassword").value;
+        let practiceCode = document.getElementById("practiceCode").value;
+
+        let result = login(email, password, practiceCode);
+
+        let message = document.getElementById("loginMessage");
+
+        message.textContent = result;
+
+        if (result === "Login successful") {
+            loginForm.reset();
+
+            setTimeout(function () {
+                window.location.href = "index.html";
+            }, 1000);
+        }
+    });
+}
+
+
+// PRODUCT
+
+let productsContainer = document.getElementById("productsContainer");
+
+// Display Products
+
+function displayProducts(products) {
+
+    if (productsContainer === null) {
+        return;
+    }
+
+    productsContainer.innerHTML = "";
+
+    if (products.length === 0) {
+        productsContainer.innerHTML = "<p class='empty-state'>No products found.</p>";
+        return;
+    }
+
+    products.forEach(function (product) {
+
+        let card = document.createElement("div");
+
+        card.className = "product-card";
+
+        card.innerHTML = `
+            <img src="${product.image}" alt="${product.name}">
+            <div class="product-info">
+                <h3>${product.name}</h3>
+                <p>${product.description}</p>
+                <p class="product-price">$${product.price / 100}</p>
+                <p>Stock: ${product.stock}</p>
+                <button class="btn btn-primary">Add to Cart</button>
+            </div>
+        `;
+
+        productsContainer.appendChild(card);
+    });
+}
+
+// Show all products
+displayProducts(store.products);
