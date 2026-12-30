@@ -1,7 +1,10 @@
 //Connect the JavaScript functions to the HTML interface
-// Connect JavaScript modules to the application
 
 import { loadStore } from "./data.js";
 
-// Load saved data when the application starts
+import { getProducts, getProductById } from "./services/product.js";
+
+import { getCart, saveCart, getCartTotal } from "./services/cart.js";
+
+// Load saved data
 loadStore();
