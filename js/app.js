@@ -1,8 +1,17 @@
-import { initializeStore, store } from "./data.js";
-import { register, login, getCurrentUser } from "./services/auth.js";
+import { initializeStore, store, saveStore } from "./data.js";
+import {
+    register,
+    loginCustomer,
+    loginAdmin,
+    createInitialAdmin,
+    addAdmin,
+    getCurrentUser,
+    isAdmin,
+    isLoggedIn,
+    logout
+} from "./services/auth.js";
 import { getCart, saveCart, getCartTotal } from "./services/cart.js";
 import { addToWishlist, removeFromWishlist } from "./services/wishlist.js";
-
 let storeInitialized = false;
 
 try {
@@ -13,6 +22,57 @@ try {
     let container = document.getElementById("productsContainer");
     if (container !== null) {
         container.textContent = "Could not load products. Run the site through a local server and refresh.";
+    }
+}
+
+let pageType = document.body.dataset.page;
+
+if (storeInitialized && pageType === "admin") {
+    if (!isAdmin()) {
+        window.location.replace(isLoggedIn() ? "index.html" : "admin-login.html");
+    } else {
+        document.body.hidden = false;
+    }
+}
+
+if (storeInitialized && pageType === "admin-login" && isAdmin()) {
+    window.location.replace("admin.html");
+}
+function updateAuthUI() {
+    let user = getCurrentUser();
+
+    let loginLink = document.getElementById("loginLink");
+    if (loginLink === null) {
+        loginLink = document.querySelector("header a[href$='login.html']");
+        if (loginLink !== null) {
+            loginLink.id = "loginLink";
+        }
+    }
+
+    let logoutBtn = document.getElementById("logoutBtn");
+    if (logoutBtn === null && loginLink !== null) {
+        logoutBtn = document.createElement("button");
+        logoutBtn.id = "logoutBtn";
+        logoutBtn.type = "button";
+        logoutBtn.className = loginLink.className;
+        logoutBtn.textContent = "Logout";
+        loginLink.insertAdjacentElement("afterend", logoutBtn);
+    }
+
+    if (loginLink !== null) {
+        loginLink.style.display = user === null ? "inline-block" : "none";
+    }
+
+    if (logoutBtn !== null) {
+        logoutBtn.style.display = user === null ? "none" : "inline-block";
+
+        if (logoutBtn.dataset.authUiBound !== "true") {
+            logoutBtn.dataset.authUiBound = "true";
+            logoutBtn.addEventListener("click", function () {
+                logout();
+                window.location.href = "index.html";
+            });
+        }
     }
 }
 
@@ -43,8 +103,7 @@ if (loginForm !== null) {
         event.preventDefault();
         let email = document.getElementById("loginEmail").value;
         let password = document.getElementById("loginPassword").value;
-        let practiceCode = document.getElementById("practiceCode").value;
-        let result = login(email, password, practiceCode);
+        let result = loginCustomer(email, password);
         document.getElementById("loginMessage").textContent = result;
 
         if (result === "Login successful") {
@@ -52,6 +111,57 @@ if (loginForm !== null) {
             setTimeout(function () {
                 window.location.href = "index.html";
             }, 1000);
+        }
+    });
+}
+
+let adminLoginForm = document.getElementById("adminLoginForm");
+let initialAdminForm = document.getElementById("initialAdminForm");
+let adminLoginPanel = document.getElementById("adminLoginPanel");
+let initialAdminPanel = document.getElementById("initialAdminPanel");
+
+if (pageType === "admin-login" && storeInitialized) {
+    let hasAdmin = store.accounts.some(function (account) {
+        return account.role === "admin";
+    });
+
+    if (adminLoginPanel !== null && initialAdminPanel !== null) {
+        adminLoginPanel.hidden = !hasAdmin;
+        initialAdminPanel.hidden = hasAdmin;
+    }
+}
+
+if (adminLoginForm !== null) {
+    adminLoginForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+        let email = document.getElementById("adminLoginEmail").value;
+        let password = document.getElementById("adminLoginPassword").value;
+        let result = loginAdmin(email, password);
+        document.getElementById("adminLoginMessage").textContent = result;
+
+        if (result === "Login successful") {
+            adminLoginForm.reset();
+            window.location.href = "admin.html";
+        }
+    });
+}
+
+if (initialAdminForm !== null) {
+    initialAdminForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+        let name = document.getElementById("initialAdminName").value;
+        let email = document.getElementById("initialAdminEmail").value;
+        let password = document.getElementById("initialAdminPassword").value;
+        let result = createInitialAdmin(name, email, password);
+        document.getElementById("initialAdminMessage").textContent = result;
+
+        if (result === "Admin added successfully") {
+            initialAdminForm.reset();
+            initialAdminPanel.hidden = true;
+            adminLoginPanel.hidden = false;
+            document.getElementById("adminLoginEmail").value = email.trim();
+            document.getElementById("adminLoginMessage").textContent =
+                "Administrator created. Sign in to continue.";
         }
     });
 }
@@ -79,11 +189,13 @@ function createProductCard(product, wishlistMode) {
     let card = document.createElement("article");
     card.className = "product-card";
 
-    let image = document.createElement("img");
-    image.src = product.image;
-    image.alt = product.name;
-    image.loading = "lazy";
-    card.appendChild(image);
+    if (product.image) {
+        let image = document.createElement("img");
+        image.src = product.image;
+        image.alt = product.name;
+        image.loading = "lazy";
+        card.appendChild(image);
+    }
 
     let info = document.createElement("div");
     info.className = "product-info";
@@ -102,7 +214,7 @@ function createProductCard(product, wishlistMode) {
 
     let price = document.createElement("p");
     price.className = "product-price";
-    price.textContent = "EGP " + (product.price / 100).toFixed(2);
+    price.textContent = "USD " + (product.price / 100).toFixed(2);
     info.appendChild(price);
 
     let stock = document.createElement("p");
@@ -180,6 +292,7 @@ function renderCategoryFilter() {
         return;
     }
 
+    categoryFilter.innerHTML = "<option value=''>All categories</option>";
     store.categories.forEach(function (category) {
         let option = document.createElement("option");
         option.value = category.id;
@@ -205,7 +318,7 @@ function getCustomerCart(createIfMissing) {
 function setCartTotal(totalInPiastres) {
     let total = document.getElementById("cartTotal");
     if (total !== null) {
-        total.textContent = "EGP " + (totalInPiastres / 100).toFixed(2);
+        total.textContent = "USD " + (totalInPiastres / 100).toFixed(2);
     }
 }
 
@@ -243,7 +356,7 @@ function renderCart() {
         row.className = "cart-line";
 
         let name = document.createElement("p");
-        name.textContent = product.name + " - EGP " + (product.price / 100).toFixed(2);
+        name.textContent = product.name + " - USD " + (product.price / 100).toFixed(2);
         row.appendChild(name);
 
         let label = document.createElement("label");
@@ -259,7 +372,7 @@ function renderCart() {
         row.appendChild(label);
 
         let subtotal = document.createElement("p");
-        subtotal.textContent = "Subtotal: EGP " +
+        subtotal.textContent = "Subtotal: USD " +
             ((product.price * line.quantity) / 100).toFixed(2);
         row.appendChild(subtotal);
 
@@ -384,6 +497,95 @@ function renderWishlist() {
     });
 }
 
+function renderAdminCategoryOptions() {
+    let select = document.getElementById("productCategory");
+    if (select === null) {
+        return;
+    }
+
+    select.innerHTML = "<option value=''>Choose category</option>";
+    store.categories.forEach(function (category) {
+        let option = document.createElement("option");
+        option.value = category.id;
+        option.textContent = category.name;
+        select.appendChild(option);
+    });
+}
+
+function renderAdminProducts() {
+    let container = document.getElementById("adminProductsContainer");
+    if (container === null) {
+        return;
+    }
+
+    container.innerHTML = "";
+    if (store.products.length === 0) {
+        container.textContent = "No products.";
+        return;
+    }
+
+    store.products.forEach(function (product) {
+        let row = document.createElement("div");
+        row.className = "cart-line";
+
+        let details = document.createElement("p");
+        details.textContent = product.name + " — " + getCategoryName(product.categoryId) +
+            " — USD " + (product.price / 100).toFixed(2) + " — Stock: " + product.stock;
+        row.appendChild(details);
+
+        let removeButton = document.createElement("button");
+        removeButton.type = "button";
+        removeButton.className = "btn btn-outline";
+        removeButton.dataset.removeProduct = product.id;
+        removeButton.textContent = "Delete";
+        row.appendChild(removeButton);
+        container.appendChild(row);
+    });
+}
+
+function renderAdminCategories() {
+    let container = document.getElementById("adminCategoriesContainer");
+    if (container === null) {
+        return;
+    }
+
+    container.innerHTML = "";
+    store.categories.forEach(function (category) {
+        let row = document.createElement("div");
+        row.className = "cart-line";
+
+        let name = document.createElement("p");
+        name.textContent = category.name;
+        row.appendChild(name);
+
+        let removeButton = document.createElement("button");
+        removeButton.type = "button";
+        removeButton.className = "btn btn-outline";
+        removeButton.dataset.removeCategory = category.id;
+        removeButton.textContent = "Delete";
+        row.appendChild(removeButton);
+        container.appendChild(row);
+    });
+}
+
+function renderAdminAccounts() {
+    let container = document.getElementById("adminAccountsContainer");
+    if (container === null) {
+        return;
+    }
+
+    container.innerHTML = "";
+    let admins = store.accounts.filter(function (account) {
+        return account.role === "admin";
+    });
+
+    admins.forEach(function (account) {
+        let row = document.createElement("p");
+        row.textContent = account.name + " — " + account.email;
+        container.appendChild(row);
+    });
+}
+
 function handleProductAction(event) {
     let button = event.target.closest("button[data-action]");
     if (button === null) {
@@ -421,6 +623,155 @@ if (storeInitialized) {
     renderProducts();
     renderCart();
     renderWishlist();
+    renderAdminCategoryOptions();
+    renderAdminProducts();
+    renderAdminCategories();
+    renderAdminAccounts();
+}
+
+let addAdminForm = document.getElementById("addAdminForm");
+if (addAdminForm !== null) {
+    addAdminForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+        let result = addAdmin(
+            document.getElementById("adminName").value,
+            document.getElementById("adminEmail").value,
+            document.getElementById("adminPassword").value
+        );
+        setMessage("adminMessage", result);
+
+        if (result === "Admin added successfully") {
+            addAdminForm.reset();
+            renderAdminAccounts();
+        }
+    });
+}
+
+let productForm = document.getElementById("productForm");
+if (productForm !== null) {
+    productForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+        if (!isAdmin()) {
+            setMessage("productMessage", "Access denied. Admin only.");
+            return;
+        }
+
+        let name = document.getElementById("productName").value.trim();
+        let price = Number(document.getElementById("productPrice").value);
+        let stock = Number(document.getElementById("productStock").value);
+        let categoryId = Number(document.getElementById("productCategory").value);
+
+        if (name === "" || !Number.isFinite(price) || price < 0 ||
+            !Number.isInteger(stock) || stock < 0 ||
+            !store.categories.some(function (category) { return category.id === categoryId; })) {
+            setMessage("productMessage", "Enter a valid name, price, stock, and category.");
+            return;
+        }
+
+        let nextId = store.products.reduce(function (maxId, product) {
+            return Math.max(maxId, Number(product.id) || 0);
+        }, 0) + 1;
+
+        store.products.push({
+            id: nextId,
+            name: name,
+            image: document.getElementById("productImage").value.trim(),
+            categoryId: categoryId,
+            price: Math.round(price * 100),
+            description: document.getElementById("productDescription").value.trim(),
+            stock: stock
+        });
+        saveStore();
+        productForm.reset();
+        setMessage("productMessage", "Product added.");
+        renderAdminProducts();
+    });
+}
+
+let categoryForm = document.getElementById("categoryForm");
+if (categoryForm !== null) {
+    categoryForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+        if (!isAdmin()) {
+            setMessage("categoryMessage", "Access denied. Admin only.");
+            return;
+        }
+
+        let name = document.getElementById("categoryName").value.trim();
+        let exists = store.categories.some(function (category) {
+            return category.name.toLowerCase() === name.toLowerCase();
+        });
+
+        if (name === "" || exists) {
+            setMessage("categoryMessage", name === "" ? "Category name is required." : "Category already exists.");
+            return;
+        }
+
+        let nextId = store.categories.reduce(function (maxId, category) {
+            return Math.max(maxId, Number(category.id) || 0);
+        }, 0) + 1;
+        store.categories.push({ id: nextId, name: name });
+        saveStore();
+        categoryForm.reset();
+        setMessage("categoryMessage", "Category added.");
+        renderAdminCategories();
+        renderAdminCategoryOptions();
+        renderCategoryFilter();
+    });
+}
+
+let adminProductsContainer = document.getElementById("adminProductsContainer");
+if (adminProductsContainer !== null) {
+    adminProductsContainer.addEventListener("click", function (event) {
+        let button = event.target.closest("button[data-remove-product]");
+        if (button === null || !isAdmin()) {
+            return;
+        }
+
+        let productId = Number(button.dataset.removeProduct);
+        store.products = store.products.filter(function (product) {
+            return product.id !== productId;
+        });
+        store.carts.forEach(function (cart) {
+            cart.lines = cart.lines.filter(function (line) {
+                return line.productId !== productId;
+            });
+        });
+        store.wishlists.forEach(function (wishlist) {
+            wishlist.productIds = wishlist.productIds.filter(function (id) {
+                return id !== productId;
+            });
+        });
+        saveStore();
+        renderAdminProducts();
+    });
+}
+
+let adminCategoriesContainer = document.getElementById("adminCategoriesContainer");
+if (adminCategoriesContainer !== null) {
+    adminCategoriesContainer.addEventListener("click", function (event) {
+        let button = event.target.closest("button[data-remove-category]");
+        if (button === null || !isAdmin()) {
+            return;
+        }
+
+        let categoryId = Number(button.dataset.removeCategory);
+        let hasProducts = store.products.some(function (product) {
+            return product.categoryId === categoryId;
+        });
+        if (hasProducts) {
+            setMessage("categoryMessage", "Move or delete this category's products first.");
+            return;
+        }
+
+        store.categories = store.categories.filter(function (category) {
+            return category.id !== categoryId;
+        });
+        saveStore();
+        renderAdminCategories();
+        renderAdminCategoryOptions();
+        renderCategoryFilter();
+    });
 }
 
 if (categoryFilter !== null) {
@@ -460,3 +811,4 @@ if (cartContainer !== null) {
         }
     });
 }
+updateAuthUI();
