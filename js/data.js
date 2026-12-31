@@ -58,8 +58,8 @@ export async function initializeStore() {
     }
 
     // Fetch JSON files
-    let productsResponse = await fetch("../data/products.json");
-    let categoriesResponse = await fetch("../data/categories.json");
+    let productsResponse = await fetch(new URL("../data/products.json", import.meta.url));
+    let categoriesResponse = await fetch(new URL("../data/categories.json", import.meta.url));
 
     if (!productsResponse.ok || !categoriesResponse.ok) {
         throw new Error("Failed to load JSON files");
@@ -81,7 +81,7 @@ export async function initializeStore() {
     store.products = productsData.products.map(function (product) {
 
         let category = store.categories.find(function (cat) {
-            return cat.name.toLowerCase() === product.category.toLowerCase();
+            return cat.name.toLowerCase().replace(/\s+/g, "-") === product.category.toLowerCase();
         });
 
         return {

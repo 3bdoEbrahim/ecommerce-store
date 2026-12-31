@@ -1,12 +1,8 @@
-
 import { initializeStore, store } from "./data.js";
+import { register, login, getCurrentUser } from "./services/auth.js";
+import { getCart, saveCart, getCartTotal } from "./services/cart.js";
+import { addToWishlist, removeFromWishlist } from "./services/wishlist.js";
 
-import {
-    register,
-    login
-} from "./services/auth.js";
-
-// Initialize Store
 let storeInitialized = false;
 
 try {
@@ -14,38 +10,25 @@ try {
     storeInitialized = true;
 } catch (error) {
     console.error("Failed to initialize the store:", error);
-
-    let productsContainer = document.getElementById("productsContainer");
-
-    if (productsContainer !== null) {
-        productsContainer.innerHTML =
-            "<p class='empty-state'>Could not load products. Run the site through a local server and refresh.</p>";
+    let container = document.getElementById("productsContainer");
+    if (container !== null) {
+        container.textContent = "Could not load products. Run the site through a local server and refresh.";
     }
 }
-
-
-// Registration
 
 let registerForm = document.getElementById("registerForm");
 
 if (registerForm !== null) {
-
     registerForm.addEventListener("submit", function (event) {
         event.preventDefault();
-
         let name = document.getElementById("registerName").value;
         let email = document.getElementById("registerEmail").value;
         let password = document.getElementById("registerPassword").value;
-
         let result = register(name, email, password);
-
-        let message = document.getElementById("registerMessage");
-
-        message.textContent = result;
+        document.getElementById("registerMessage").textContent = result;
 
         if (result === "Registration successful") {
             registerForm.reset();
-
             setTimeout(function () {
                 window.location.href = "login.html";
             }, 1000);
@@ -53,29 +36,19 @@ if (registerForm !== null) {
     });
 }
 
-
-// Login
-
 let loginForm = document.getElementById("loginForm");
 
 if (loginForm !== null) {
-
     loginForm.addEventListener("submit", function (event) {
         event.preventDefault();
-
         let email = document.getElementById("loginEmail").value;
         let password = document.getElementById("loginPassword").value;
         let practiceCode = document.getElementById("practiceCode").value;
-
         let result = login(email, password, practiceCode);
-
-        let message = document.getElementById("loginMessage");
-
-        message.textContent = result;
+        document.getElementById("loginMessage").textContent = result;
 
         if (result === "Login successful") {
             loginForm.reset();
-
             setTimeout(function () {
                 window.location.href = "index.html";
             }, 1000);
@@ -83,15 +56,81 @@ if (loginForm !== null) {
     });
 }
 
-
-// PRODUCT
-
 let productsContainer = document.getElementById("productsContainer");
+let categoryFilter = document.getElementById("categoryFilter");
+let searchInput = document.getElementById("searchInput");
+let sortProducts = document.getElementById("sortProducts");
 
-// Display Products
+function setMessage(id, message) {
+    let element = document.getElementById(id);
+    if (element !== null) {
+        element.textContent = message;
+    }
+}
+
+function getCategoryName(categoryId) {
+    let category = store.categories.find(function (item) {
+        return item.id === categoryId;
+    });
+    return category ? category.name : "";
+}
+
+function createProductCard(product, wishlistMode) {
+    let card = document.createElement("article");
+    card.className = "product-card";
+
+    let image = document.createElement("img");
+    image.src = product.image;
+    image.alt = product.name;
+    image.loading = "lazy";
+    card.appendChild(image);
+
+    let info = document.createElement("div");
+    info.className = "product-info";
+
+    let name = document.createElement("h3");
+    name.textContent = product.name;
+    info.appendChild(name);
+
+    let category = document.createElement("p");
+    category.textContent = getCategoryName(product.categoryId);
+    info.appendChild(category);
+
+    let description = document.createElement("p");
+    description.textContent = product.description;
+    info.appendChild(description);
+
+    let price = document.createElement("p");
+    price.className = "product-price";
+    price.textContent = "EGP " + (product.price / 100).toFixed(2);
+    info.appendChild(price);
+
+    let stock = document.createElement("p");
+    stock.textContent = product.stock === 0 ? "Sold out" : "In stock: " + product.stock;
+    info.appendChild(stock);
+
+    let cartButton = document.createElement("button");
+    cartButton.type = "button";
+    cartButton.className = "btn btn-primary";
+    cartButton.dataset.action = "add-to-cart";
+    cartButton.dataset.id = product.id;
+    cartButton.textContent = "Add to cart";
+    cartButton.disabled = product.stock === 0;
+    info.appendChild(cartButton);
+
+    let wishlistButton = document.createElement("button");
+    wishlistButton.type = "button";
+    wishlistButton.className = "btn btn-outline";
+    wishlistButton.dataset.action = wishlistMode ? "remove-from-wishlist" : "add-to-wishlist";
+    wishlistButton.dataset.id = product.id;
+    wishlistButton.textContent = wishlistMode ? "Remove from wishlist" : "Save to wishlist";
+    info.appendChild(wishlistButton);
+
+    card.appendChild(info);
+    return card;
+}
 
 function displayProducts(products) {
-
     if (productsContainer === null) {
         return;
     }
@@ -99,32 +138,325 @@ function displayProducts(products) {
     productsContainer.innerHTML = "";
 
     if (products.length === 0) {
-        productsContainer.innerHTML = "<p class='empty-state'>No products found.</p>";
+        let emptyMessage = document.createElement("p");
+        emptyMessage.className = "empty-state";
+        emptyMessage.textContent = "No products found.";
+        productsContainer.appendChild(emptyMessage);
         return;
     }
 
     products.forEach(function (product) {
-
-        let card = document.createElement("div");
-
-        card.className = "product-card";
-
-        card.innerHTML = `
-            <img src="${product.image}" alt="${product.name}">
-            <div class="product-info">
-                <h3>${product.name}</h3>
-                <p>${product.description}</p>
-                <p class="product-price">$${product.price / 100}</p>
-                <p>Stock: ${product.stock}</p>
-                <button class="btn btn-primary">Add to Cart</button>
-            </div>
-        `;
-
-        productsContainer.appendChild(card);
+        productsContainer.appendChild(createProductCard(product, false));
     });
 }
 
-// Show all products
+function renderProducts() {
+    if (!storeInitialized) {
+        return;
+    }
+
+    let searchTerm = searchInput === null ? "" : searchInput.value.trim().toLowerCase();
+    let selectedCategory = categoryFilter === null ? "" : categoryFilter.value;
+    let visibleProducts = store.products.filter(function (product) {
+        let matchesCategory = selectedCategory === "" ||
+            selectedCategory === "all" ||
+            String(product.categoryId) === selectedCategory;
+        let matchesSearch = product.name.toLowerCase().includes(searchTerm) ||
+            product.description.toLowerCase().includes(searchTerm);
+        return matchesCategory && matchesSearch;
+    });
+
+    if (sortProducts !== null && sortProducts.value === "low-high") {
+        visibleProducts.sort(function (a, b) { return a.price - b.price; });
+    } else if (sortProducts !== null && sortProducts.value === "high-low") {
+        visibleProducts.sort(function (a, b) { return b.price - a.price; });
+    }
+
+    displayProducts(visibleProducts);
+}
+
+function renderCategoryFilter() {
+    if (categoryFilter === null) {
+        return;
+    }
+
+    store.categories.forEach(function (category) {
+        let option = document.createElement("option");
+        option.value = category.id;
+        option.textContent = category.name;
+        categoryFilter.appendChild(option);
+    });
+}
+
+function getCustomerCart(createIfMissing) {
+    let user = getCurrentUser();
+    if (user === null) {
+        return null;
+    }
+
+    let cart = getCart(user.id);
+    if (cart === undefined && createIfMissing) {
+        cart = { customerId: user.id, lines: [] };
+        saveCart(cart);
+    }
+    return cart || null;
+}
+
+function setCartTotal(totalInPiastres) {
+    let total = document.getElementById("cartTotal");
+    if (total !== null) {
+        total.textContent = "EGP " + (totalInPiastres / 100).toFixed(2);
+    }
+}
+
+function renderCart() {
+    let container = document.getElementById("cartContainer");
+    if (container === null) {
+        return;
+    }
+
+    container.innerHTML = "";
+    setMessage("cartMessage", "");
+    let user = getCurrentUser();
+    let cart = getCustomerCart(false);
+
+    if (user === null || cart === null || cart.lines.length === 0) {
+        let emptyMessage = document.createElement("p");
+        emptyMessage.className = "empty-state";
+        emptyMessage.textContent = user === null
+            ? "Log in to view and manage your cart."
+            : "Your cart is empty.";
+        container.appendChild(emptyMessage);
+        setCartTotal(0);
+        return;
+    }
+
+    cart.lines.forEach(function (line) {
+        let product = store.products.find(function (item) {
+            return item.id === line.productId;
+        });
+        if (product === undefined) {
+            return;
+        }
+
+        let row = document.createElement("div");
+        row.className = "cart-line";
+
+        let name = document.createElement("p");
+        name.textContent = product.name + " - EGP " + (product.price / 100).toFixed(2);
+        row.appendChild(name);
+
+        let label = document.createElement("label");
+        label.textContent = "Quantity ";
+        let input = document.createElement("input");
+        input.type = "number";
+        input.className = "quantityInput";
+        input.min = "1";
+        input.max = product.stock;
+        input.value = line.quantity;
+        input.dataset.id = product.id;
+        label.appendChild(input);
+        row.appendChild(label);
+
+        let subtotal = document.createElement("p");
+        subtotal.textContent = "Subtotal: EGP " +
+            ((product.price * line.quantity) / 100).toFixed(2);
+        row.appendChild(subtotal);
+
+        let updateButton = document.createElement("button");
+        updateButton.type = "button";
+        updateButton.className = "btn btn-outline updateQuantityBtn";
+        updateButton.dataset.id = product.id;
+        updateButton.textContent = "Update";
+        row.appendChild(updateButton);
+
+        let removeButton = document.createElement("button");
+        removeButton.type = "button";
+        removeButton.className = "btn btn-outline removeFromCartBtn";
+        removeButton.dataset.id = product.id;
+        removeButton.textContent = "Remove";
+        row.appendChild(removeButton);
+
+        container.appendChild(row);
+    });
+
+    setCartTotal(getCartTotal(user.id));
+}
+
+function addProductToCart(productId) {
+    let user = getCurrentUser();
+    if (user === null) {
+        setMessage("catalogMessage", "Log in to add products to your cart.");
+        return;
+    }
+
+    let product = store.products.find(function (item) { return item.id === productId; });
+    if (product === undefined || product.stock === 0) {
+        return;
+    }
+
+    let cart = getCustomerCart(true);
+    let line = cart.lines.find(function (item) { return item.productId === productId; });
+    if (line !== undefined) {
+        if (line.quantity >= product.stock) {
+            setMessage("catalogMessage", "You have added all available stock.");
+            return;
+        }
+        line.quantity += 1;
+    } else {
+        cart.lines.push({ productId: productId, quantity: 1 });
+    }
+
+    saveCart(cart);
+    setMessage("catalogMessage", "Product added to your cart.");
+    renderCart();
+}
+
+function updateCartQuantity(productId, quantity) {
+    let cart = getCustomerCart(false);
+    let product = store.products.find(function (item) { return item.id === productId; });
+    if (cart === null || product === undefined) {
+        return;
+    }
+
+    let line = cart.lines.find(function (item) { return item.productId === productId; });
+    if (line === undefined) {
+        return;
+    }
+
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > product.stock) {
+        setMessage("cartMessage", "Quantity must be a whole number from 1 to " + product.stock + ".");
+        return;
+    }
+
+    line.quantity = quantity;
+    saveCart(cart);
+    renderCart();
+}
+
+function removeProductFromCart(productId) {
+    let cart = getCustomerCart(false);
+    if (cart === null) {
+        return;
+    }
+
+    cart.lines = cart.lines.filter(function (line) { return line.productId !== productId; });
+    saveCart(cart);
+    renderCart();
+}
+
+function getCustomerWishlist() {
+    let user = getCurrentUser();
+    if (user === null) {
+        return null;
+    }
+    return store.wishlists.find(function (item) {
+        return item.customerId === user.id;
+    }) || null;
+}
+
+function renderWishlist() {
+    let container = document.getElementById("wishlistContainer");
+    if (container === null) {
+        return;
+    }
+
+    container.innerHTML = "";
+    setMessage("wishlistMessage", "");
+    let user = getCurrentUser();
+    let wishlist = getCustomerWishlist();
+
+    if (user === null || wishlist === null || wishlist.productIds.length === 0) {
+        let emptyMessage = document.createElement("p");
+        emptyMessage.className = "empty-state";
+        emptyMessage.textContent = user === null
+            ? "Log in to save and view your wishlist."
+            : "Your wishlist is empty.";
+        container.appendChild(emptyMessage);
+        return;
+    }
+
+    wishlist.productIds.forEach(function (productId) {
+        let product = store.products.find(function (item) { return item.id === productId; });
+        if (product !== undefined) {
+            container.appendChild(createProductCard(product, true));
+        }
+    });
+}
+
+function handleProductAction(event) {
+    let button = event.target.closest("button[data-action]");
+    if (button === null) {
+        return;
+    }
+
+    let productId = Number(button.dataset.id);
+    if (button.dataset.action === "add-to-cart") {
+        addProductToCart(productId);
+    } else if (button.dataset.action === "add-to-wishlist") {
+        let user = getCurrentUser();
+        if (user === null) {
+            setMessage("catalogMessage", "Log in to save products to your wishlist.");
+            return;
+        }
+
+        let wishlist = getCustomerWishlist();
+        if (wishlist !== null && wishlist.productIds.includes(productId)) {
+            setMessage("catalogMessage", "This product is already in your wishlist.");
+            return;
+        }
+
+        addToWishlist(productId);
+        setMessage("catalogMessage", "Product added to your wishlist.");
+        renderWishlist();
+    } else if (button.dataset.action === "remove-from-wishlist") {
+        removeFromWishlist(productId);
+        renderWishlist();
+        setMessage("wishlistMessage", "Product removed from your wishlist.");
+    }
+}
+
 if (storeInitialized) {
-    displayProducts(store.products);
+    renderCategoryFilter();
+    renderProducts();
+    renderCart();
+    renderWishlist();
+}
+
+if (categoryFilter !== null) {
+    categoryFilter.addEventListener("change", renderProducts);
+}
+if (searchInput !== null) {
+    searchInput.addEventListener("input", renderProducts);
+}
+if (sortProducts !== null) {
+    sortProducts.addEventListener("change", renderProducts);
+}
+if (productsContainer !== null) {
+    productsContainer.addEventListener("click", handleProductAction);
+}
+
+let wishlistContainer = document.getElementById("wishlistContainer");
+if (wishlistContainer !== null) {
+    wishlistContainer.addEventListener("click", handleProductAction);
+}
+
+let cartContainer = document.getElementById("cartContainer");
+if (cartContainer !== null) {
+    cartContainer.addEventListener("click", function (event) {
+        let button = event.target.closest("button");
+        if (button === null) {
+            return;
+        }
+
+        let productId = Number(button.dataset.id);
+        if (button.classList.contains("removeFromCartBtn")) {
+            removeProductFromCart(productId);
+        } else if (button.classList.contains("updateQuantityBtn")) {
+            let input = cartContainer.querySelector(
+                ".quantityInput[data-id='" + productId + "']"
+            );
+            updateCartQuantity(productId, Number(input.value));
+        }
+    });
 }

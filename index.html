@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Commerce Store</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+    <header>
+        <h1>E-Commerce Store</h1>
+    </header>
+
+    <main>
+        <section id="catalogSection">
+            <h2>Products</h2>
+            <input id="searchInput" type="search" placeholder="Search products..." aria-label="Search products">
+            <label for="categoryFilter">Category</label>
+            <select id="categoryFilter">
+                <option value="">All categories</option>
+            </select>
+            <select id="sortProducts" aria-label="Sort products">
+                <option value="default">Sort by</option>
+                <option value="low-high">Price: low to high</option>
+                <option value="high-low">Price: high to low</option>
+            </select>
+            <div id="productsContainer" class="product-grid"></div>
+            <p id="catalogMessage" aria-live="polite"></p>
+        </section>
+
+        <section id="wishlistSection">
+            <h2>Wishlist</h2>
+            <div id="wishlistContainer" class="product-grid"></div>
+            <p id="wishlistMessage" aria-live="polite"></p>
+        </section>
+
+        <section id="cartSection">
+            <h2>Cart</h2>
+            <div id="cartContainer"></div>
+            <p id="cartMessage" aria-live="polite"></p>
+            <p id="cartTotal"></p>
+        </section>
+    </main>
+
+    <script type="module" src="js/app.js"></script>
+</body>
+
+</html>
