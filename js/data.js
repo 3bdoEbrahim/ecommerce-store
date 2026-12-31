@@ -51,7 +51,10 @@ export async function initializeStore() {
     // Load existing data
     if (savedData !== null) {
         loadStore();
-        return;
+
+        if (Array.isArray(store.products) && store.products.length > 0) {
+            return;
+        }
     }
 
     // Fetch JSON files
@@ -65,13 +68,14 @@ export async function initializeStore() {
     let productsData = await productsResponse.json();
     let categoriesData = await categoriesResponse.json();
 
-    // Convert categories
-    store.categories = categoriesData.map(function (category, index) {
-        return {
-            id: index + 1,
-            name: category.name
-        };
-    });
+    if (!Array.isArray(store.categories) || store.categories.length === 0) {
+        store.categories = categoriesData.map(function (category, index) {
+            return {
+                id: index + 1,
+                name: category.name
+            };
+        });
+    }
 
     // Convert products
     store.products = productsData.products.map(function (product) {

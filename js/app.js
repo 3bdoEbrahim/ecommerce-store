@@ -7,7 +7,21 @@ import {
 } from "./services/auth.js";
 
 // Initialize Store
-await initializeStore();
+let storeInitialized = false;
+
+try {
+    await initializeStore();
+    storeInitialized = true;
+} catch (error) {
+    console.error("Failed to initialize the store:", error);
+
+    let productsContainer = document.getElementById("productsContainer");
+
+    if (productsContainer !== null) {
+        productsContainer.innerHTML =
+            "<p class='empty-state'>Could not load products. Run the site through a local server and refresh.</p>";
+    }
+}
 
 
 // Registration
@@ -111,4 +125,6 @@ function displayProducts(products) {
 }
 
 // Show all products
-displayProducts(store.products);
+if (storeInitialized) {
+    displayProducts(store.products);
+}
