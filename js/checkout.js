@@ -42,6 +42,7 @@ function showCheckout(submit) {
         }
 
         var lines = [];
+        var requestedQuantities = new Map();
         var changed = previousLines.length !== cart.lines.length;
         for (var i = 0; i < cart.lines.length; i++) {
             var line = cart.lines[i];
@@ -52,10 +53,22 @@ function showCheckout(submit) {
             }
 
             var quantity = line.quantity;
-            if (!Number.isInteger(quantity) || quantity < 1 || quantity > product.stock) {
-                message.textContent = product.name + " has " + product.stock + " available. Update your cart.";
+            if (!Number.isInteger(quantity) || quantity < 1) {
+                message.textContent = product.name + " must have a whole-number quantity greater than zero.";
                 return;
             }
+            if (!Number.isInteger(product.stock) || product.stock < 0) {
+                message.textContent = product.name + " has invalid stock. Contact the store administrator.";
+                return;
+            }
+
+            var requestedQuantity = (requestedQuantities.get(product.id) || 0) + quantity;
+            if (requestedQuantity > product.stock) {
+                message.textContent = product.name + " has only " + product.stock +
+                    " available in total. Reduce the quantity in your cart.";
+                return;
+            }
+            requestedQuantities.set(product.id, requestedQuantity);
 
             var old = previousLines[i];
             if (!old || old.productId !== product.id || old.unitPrice !== product.price || old.quantity !== quantity) {
