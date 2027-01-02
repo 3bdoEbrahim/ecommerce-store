@@ -112,17 +112,22 @@ export function loginCustomer(email, password) {
 
 export function loginAdmin(email, code) {
     email = email.trim().toLowerCase();
+    code = code.trim();
 
-    if (email === "" || code.trim() === "") {
+    if (email === "" || code === "") {
         return "Email and practice code are required";
     }
 
     let account = store.accounts.find(function (item) {
-        return item.email.toLowerCase() === email && item.role === "admin";
+        return item.email.toLowerCase() === email;
     });
 
-    if (account === undefined || code !== ADMIN_PRACTICE_CODE) {
-        return "Invalid administrator email or practice code";
+    if (account === undefined || account.role !== "admin") {
+        return "No administrator account found for this email";
+    }
+
+    if (code !== ADMIN_PRACTICE_CODE) {
+        return "Invalid shared administrator code";
     }
 
     sessionStorage.setItem("ecommerce_active_user", account.id);

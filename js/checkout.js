@@ -26,6 +26,10 @@ function showCheckout(submit) {
         }
         loadStore();
         var user = getCurrentUser();
+        if (user && user.role === "admin") {
+            window.location.replace("admin.html");
+            return;
+        }
         if (!user || user.role !== "customer") {
             message.textContent = "Sign in as a customer to check out.";
             return;

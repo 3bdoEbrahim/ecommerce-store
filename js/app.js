@@ -26,8 +26,25 @@ try {
 }
 
 let pageType = document.body.dataset.page;
+let adminPageTypes = new Set([
+    "admin",
+    "admin-products",
+    "admin-categories",
+    "admin-accounts",
+    "admin-orders"
+]);
 
-if (storeInitialized && pageType === "admin") {
+function getAdminDashboardPath() {
+    return window.location.pathname.toLowerCase().includes("/html/")
+        ? "admin.html"
+        : "HTML/admin.html";
+}
+
+if (storeInitialized && isAdmin() && !adminPageTypes.has(pageType)) {
+    window.location.replace(getAdminDashboardPath());
+}
+
+if (storeInitialized && adminPageTypes.has(pageType)) {
     if (!isAdmin()) {
         window.location.replace(isLoggedIn() ? "index.html" : "admin-login.html");
     } else {
@@ -35,9 +52,6 @@ if (storeInitialized && pageType === "admin") {
     }
 }
 
-if (storeInitialized && pageType === "admin-login" && isAdmin()) {
-    window.location.replace("admin.html");
-}
 function updateAuthUI() {
     let user = getCurrentUser();
 
@@ -135,8 +149,8 @@ if (adminLoginForm !== null) {
     adminLoginForm.addEventListener("submit", function (event) {
         event.preventDefault();
         let email = document.getElementById("adminLoginEmail").value;
-        let password = document.getElementById("adminLoginPassword").value;
-        let result = loginAdmin(email, password);
+        let code = document.getElementById("adminLoginCode").value;
+        let result = loginAdmin(email, code);
         document.getElementById("adminLoginMessage").textContent = result;
 
         if (result === "Login successful") {
@@ -151,8 +165,7 @@ if (initialAdminForm !== null) {
         event.preventDefault();
         let name = document.getElementById("initialAdminName").value;
         let email = document.getElementById("initialAdminEmail").value;
-        let password = document.getElementById("initialAdminPassword").value;
-        let result = createInitialAdmin(name, email, password);
+        let result = createInitialAdmin(name, email);
         document.getElementById("initialAdminMessage").textContent = result;
 
         if (result === "Admin added successfully") {
@@ -292,6 +305,7 @@ function renderCategoryFilter() {
         return;
     }
 
+    let selectedCategory = categoryFilter.value;
     categoryFilter.innerHTML = "<option value=''>All categories</option>";
     store.categories.forEach(function (category) {
         let option = document.createElement("option");
@@ -299,6 +313,12 @@ function renderCategoryFilter() {
         option.textContent = category.name;
         categoryFilter.appendChild(option);
     });
+
+    if (store.categories.some(function (category) {
+        return String(category.id) === selectedCategory;
+    })) {
+        categoryFilter.value = selectedCategory;
+    }
 }
 
 function getCustomerCart(createIfMissing) {
@@ -315,10 +335,10 @@ function getCustomerCart(createIfMissing) {
     return cart || null;
 }
 
-function setCartTotal(totalInPiastres) {
+function setCartTotal(totalInCents) {
     let total = document.getElementById("cartTotal");
     if (total !== null) {
-        total.textContent = "USD " + (totalInPiastres / 100).toFixed(2);
+        total.textContent = "USD " + (totalInCents / 100).toFixed(2);
     }
 }
 
@@ -512,6 +532,16 @@ function renderAdminCategoryOptions() {
     });
 }
 
+let editingProductId = null;
+let editingCategoryId = null;
+let editingCategoryValue = null;
+
+function addAdminProductField(container, label, value) {
+    let field = document.createElement("p");
+    field.textContent = label + ": " + value;
+    container.appendChild(field);
+}
+
 export function renderAdminProducts() {
     let container = document.getElementById("adminProductsContainer");
     if (container === null) {
@@ -526,19 +556,43 @@ export function renderAdminProducts() {
 
     store.products.forEach(function (product) {
         let row = document.createElement("div");
-        row.className = "cart-line";
+        row.className = "admin-product-row";
 
-        let details = document.createElement("p");
-        details.textContent = product.name + " — " + getCategoryName(product.categoryId) +
-            " — USD " + (product.price / 100).toFixed(2) + " — Stock: " + product.stock;
+        let image = document.createElement("img");
+        image.className = "admin-product-image";
+        image.src = product.image;
+        image.alt = product.name;
+        image.loading = "lazy";
+        row.appendChild(image);
+
+        let details = document.createElement("div");
+        details.className = "admin-product-details";
+        addAdminProductField(details, "ID", product.id);
+        addAdminProductField(details, "Name", product.name);
+        addAdminProductField(details, "Image", product.image);
+        addAdminProductField(details, "Category ID", product.categoryId);
+        addAdminProductField(details, "Price", "USD " + (product.price / 100).toFixed(2));
+        addAdminProductField(details, "Description", product.description);
+        addAdminProductField(details, "Stock", product.stock);
         row.appendChild(details);
 
-        let removeButton = document.createElement("button");
-        removeButton.type = "button";
-        removeButton.className = "btn btn-outline";
-        removeButton.dataset.removeProduct = product.id;
-        removeButton.textContent = "Delete";
-        row.appendChild(removeButton);
+        let actions = document.createElement("div");
+        actions.className = "admin-row-actions";
+
+        let editButton = document.createElement("button");
+        editButton.type = "button";
+        editButton.className = "btn btn-outline";
+        editButton.dataset.editProduct = product.id;
+        editButton.textContent = "Edit";
+        actions.appendChild(editButton);
+
+        let deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.className = "btn btn-outline";
+        deleteButton.dataset.removeProduct = product.id;
+        deleteButton.textContent = "Delete";
+        actions.appendChild(deleteButton);
+        row.appendChild(actions);
         container.appendChild(row);
     });
 }
@@ -550,20 +604,59 @@ function renderAdminCategories() {
     }
 
     container.innerHTML = "";
+    if (store.categories.length === 0) {
+        container.textContent = "No categories.";
+        return;
+    }
+
     store.categories.forEach(function (category) {
         let row = document.createElement("div");
-        row.className = "cart-line";
+        row.className = "cart-line admin-category-row";
 
-        let name = document.createElement("p");
-        name.textContent = category.name;
-        row.appendChild(name);
+        let actions = document.createElement("div");
+        actions.className = "admin-row-actions";
 
-        let removeButton = document.createElement("button");
-        removeButton.type = "button";
-        removeButton.className = "btn btn-outline";
-        removeButton.dataset.removeCategory = category.id;
-        removeButton.textContent = "Delete";
-        row.appendChild(removeButton);
+        if (editingCategoryId === category.id) {
+            let nameInput = document.createElement("input");
+            nameInput.type = "text";
+            nameInput.value = editingCategoryValue === null ? category.name : editingCategoryValue;
+            nameInput.setAttribute("aria-label", "Edit category name");
+            row.appendChild(nameInput);
+
+            let saveButton = document.createElement("button");
+            saveButton.type = "button";
+            saveButton.className = "btn btn-primary";
+            saveButton.dataset.saveCategory = category.id;
+            saveButton.textContent = "Save";
+            actions.appendChild(saveButton);
+
+            let cancelButton = document.createElement("button");
+            cancelButton.type = "button";
+            cancelButton.className = "btn btn-outline";
+            cancelButton.dataset.cancelCategory = category.id;
+            cancelButton.textContent = "Cancel";
+            actions.appendChild(cancelButton);
+        } else {
+            let name = document.createElement("p");
+            name.textContent = category.name;
+            row.appendChild(name);
+
+            let editButton = document.createElement("button");
+            editButton.type = "button";
+            editButton.className = "btn btn-outline";
+            editButton.dataset.editCategory = category.id;
+            editButton.textContent = "Rename";
+            actions.appendChild(editButton);
+
+            let deleteButton = document.createElement("button");
+            deleteButton.type = "button";
+            deleteButton.className = "btn btn-outline";
+            deleteButton.dataset.removeCategory = category.id;
+            deleteButton.textContent = "Delete";
+            actions.appendChild(deleteButton);
+        }
+
+        row.appendChild(actions);
         container.appendChild(row);
     });
 }
@@ -635,8 +728,7 @@ if (addAdminForm !== null) {
         event.preventDefault();
         let result = addAdmin(
             document.getElementById("adminName").value,
-            document.getElementById("adminEmail").value,
-            document.getElementById("adminPassword").value
+            document.getElementById("adminEmail").value
         );
         setMessage("adminMessage", result);
 
@@ -648,6 +740,28 @@ if (addAdminForm !== null) {
 }
 
 let productForm = document.getElementById("productForm");
+let cancelProductEdit = document.getElementById("cancelProductEdit");
+
+function resetProductForm() {
+    if (productForm === null) {
+        return;
+    }
+
+    productForm.reset();
+    editingProductId = null;
+    productForm.querySelector("button[type='submit']").textContent = "Add product";
+    if (cancelProductEdit !== null) {
+        cancelProductEdit.hidden = true;
+    }
+}
+
+if (cancelProductEdit !== null) {
+    cancelProductEdit.addEventListener("click", function () {
+        resetProductForm();
+        setMessage("productMessage", "Edit canceled. The product was not changed.");
+    });
+}
+
 if (productForm !== null) {
     productForm.addEventListener("submit", function (event) {
         event.preventDefault();
@@ -657,33 +771,71 @@ if (productForm !== null) {
         }
 
         let name = document.getElementById("productName").value.trim();
-        let price = Number(document.getElementById("productPrice").value);
-        let stock = Number(document.getElementById("productStock").value);
+        let imageInput = document.getElementById("productImage");
+        let image = imageInput.value.trim();
+        let description = document.getElementById("productDescription").value.trim();
+        let priceValue = document.getElementById("productPrice").value.trim();
+        let price = Number(priceValue);
+        let priceInCents = Math.round(price * 100);
+        let stockValue = document.getElementById("productStock").value.trim();
+        let stock = Number(stockValue);
         let categoryId = Number(document.getElementById("productCategory").value);
 
-        if (name === "" || !Number.isFinite(price) || price < 0 ||
-            !Number.isInteger(stock) || stock < 0 ||
-            !store.categories.some(function (category) { return category.id === categoryId; })) {
-            setMessage("productMessage", "Enter a valid name, price, stock, and category.");
+        if (name === "") {
+            setMessage("productMessage", "Enter a product name before saving.");
+            return;
+        }
+        if (image === "" || !imageInput.validity.valid) {
+            setMessage("productMessage", "Enter a valid image URL before saving.");
+            return;
+        }
+        if (description === "") {
+            setMessage("productMessage", "Enter a product description before saving.");
+            return;
+        }
+        if (priceValue === "" || !Number.isFinite(price) || price < 0 ||
+            !Number.isSafeInteger(priceInCents) || priceInCents / 100 !== price) {
+            setMessage("productMessage", "Enter a price of zero or more USD with up to 2 decimal places.");
+            return;
+        }
+        if (stockValue === "" || !Number.isSafeInteger(stock) || stock < 0) {
+            setMessage("productMessage", "Enter a whole-number stock value of zero or more.");
+            return;
+        }
+        if (!store.categories.some(function (category) { return category.id === categoryId; })) {
+            setMessage("productMessage", "Choose an existing category before saving.");
             return;
         }
 
-        let nextId = store.products.reduce(function (maxId, product) {
-            return Math.max(maxId, Number(product.id) || 0);
-        }, 0) + 1;
-
-        store.products.push({
-            id: nextId,
+        let productValues = {
             name: name,
-            image: document.getElementById("productImage").value.trim(),
+            image: image,
             categoryId: categoryId,
-            price: Math.round(price * 100),
-            description: document.getElementById("productDescription").value.trim(),
+            price: priceInCents,
+            description: description,
             stock: stock
-        });
+        };
+
+        if (editingProductId === null) {
+            let nextId = store.products.reduce(function (maxId, product) {
+                return Math.max(maxId, Number(product.id) || 0);
+            }, 0) + 1;
+            store.products.push(Object.assign({ id: nextId }, productValues));
+        } else {
+            let product = store.products.find(function (item) {
+                return item.id === editingProductId;
+            });
+            if (product === undefined) {
+                setMessage("productMessage", "This product is no longer available. Refresh the list and try again.");
+                return;
+            }
+            Object.assign(product, productValues);
+        }
+
         saveStore();
-        productForm.reset();
-        setMessage("productMessage", "Product added.");
+        let wasEditing = editingProductId !== null;
+        resetProductForm();
+        setMessage("productMessage", wasEditing ? "Product updated." : "Product added.");
         renderAdminProducts();
     });
 }
@@ -699,11 +851,15 @@ if (categoryForm !== null) {
 
         let name = document.getElementById("categoryName").value.trim();
         let exists = store.categories.some(function (category) {
-            return category.name.toLowerCase() === name.toLowerCase();
+            return category.name.trim().toLowerCase() === name.toLowerCase();
         });
 
-        if (name === "" || exists) {
-            setMessage("categoryMessage", name === "" ? "Category name is required." : "Category already exists.");
+        if (name === "") {
+            setMessage("categoryMessage", "Enter a category name before saving.");
+            return;
+        }
+        if (exists) {
+            setMessage("categoryMessage", "\"" + name + "\" already exists. Enter a different category name.");
             return;
         }
 
@@ -723,54 +879,188 @@ if (categoryForm !== null) {
 let adminProductsContainer = document.getElementById("adminProductsContainer");
 if (adminProductsContainer !== null) {
     adminProductsContainer.addEventListener("click", function (event) {
-        let button = event.target.closest("button[data-remove-product]");
-        if (button === null || !isAdmin()) {
+        let editButton = event.target.closest("button[data-edit-product]");
+        if (editButton !== null && isAdmin()) {
+            let productId = Number(editButton.dataset.editProduct);
+            let product = store.products.find(function (item) {
+                return item.id === productId;
+            });
+            if (product === undefined || productForm === null) {
+                return;
+            }
+
+            editingProductId = product.id;
+            document.getElementById("productName").value = product.name;
+            document.getElementById("productImage").value = product.image;
+            document.getElementById("productCategory").value = String(product.categoryId);
+            document.getElementById("productPrice").value = (product.price / 100).toFixed(2);
+            document.getElementById("productDescription").value = product.description;
+            document.getElementById("productStock").value = product.stock;
+            productForm.querySelector("button[type='submit']").textContent = "Save changes";
+            if (cancelProductEdit !== null) {
+                cancelProductEdit.hidden = false;
+            }
+            setMessage("productMessage", "Editing " + product.name + ". Save or cancel your changes.");
             return;
         }
 
-        let productId = Number(button.dataset.removeProduct);
+        let deleteButton = event.target.closest("button[data-remove-product]");
+        if (deleteButton === null || !isAdmin()) {
+            return;
+        }
+
+        let productId = Number(deleteButton.dataset.removeProduct);
+        let product = store.products.find(function (item) {
+            return item.id === productId;
+        });
+        if (product === undefined) {
+            return;
+        }
+
+        let pendingOrder = store.orders.find(function (order) {
+            return order.status === "pending" && Array.isArray(order.lines) &&
+                order.lines.some(function (line) {
+                    return Number(line.productId) === productId;
+                });
+        });
+        if (pendingOrder !== undefined) {
+            setMessage(
+                "productMessage",
+                product.name + " is in pending order #" + pendingOrder.id +
+                    ". Resolve that order before deleting this product."
+            );
+            return;
+        }
+
+        if (!window.confirm(
+            "Delete \"" + product.name + "\"? Its cart and wishlist references will be removed. " +
+            "Saved order history will remain unchanged."
+        )) {
+            return;
+        }
+
         store.products = store.products.filter(function (product) {
             return product.id !== productId;
         });
         store.carts.forEach(function (cart) {
             cart.lines = cart.lines.filter(function (line) {
-                return line.productId !== productId;
+                return Number(line.productId) !== productId;
             });
         });
         store.wishlists.forEach(function (wishlist) {
             wishlist.productIds = wishlist.productIds.filter(function (id) {
-                return id !== productId;
+                return Number(id) !== productId;
             });
         });
+        if (editingProductId === productId) {
+            resetProductForm();
+        }
         saveStore();
         renderAdminProducts();
+        setMessage("productMessage", product.name + " was deleted.");
     });
 }
 
 let adminCategoriesContainer = document.getElementById("adminCategoriesContainer");
 if (adminCategoriesContainer !== null) {
+    adminCategoriesContainer.addEventListener("input", function (event) {
+        if (editingCategoryId !== null && event.target.matches("input")) {
+            editingCategoryValue = event.target.value;
+        }
+    });
+
     adminCategoriesContainer.addEventListener("click", function (event) {
-        let button = event.target.closest("button[data-remove-category]");
+        let button = event.target.closest("button");
         if (button === null || !isAdmin()) {
             return;
         }
 
-        let categoryId = Number(button.dataset.removeCategory);
-        let hasProducts = store.products.some(function (product) {
-            return product.categoryId === categoryId;
-        });
-        if (hasProducts) {
-            setMessage("categoryMessage", "Move or delete this category's products first.");
+        let categoryId = Number(
+            button.dataset.editCategory ||
+            button.dataset.saveCategory ||
+            button.dataset.cancelCategory ||
+            button.dataset.removeCategory
+        );
+        if (!Number.isInteger(categoryId)) {
             return;
         }
 
-        store.categories = store.categories.filter(function (category) {
-            return category.id !== categoryId;
+        let category = store.categories.find(function (item) {
+            return item.id === categoryId;
         });
-        saveStore();
-        renderAdminCategories();
-        renderAdminCategoryOptions();
-        renderCategoryFilter();
+        if (category === undefined) {
+            return;
+        }
+
+        if (button.dataset.editCategory !== undefined) {
+            editingCategoryId = categoryId;
+            editingCategoryValue = category.name;
+            renderAdminCategories();
+            return;
+        }
+
+        if (button.dataset.cancelCategory !== undefined) {
+            editingCategoryId = null;
+            editingCategoryValue = null;
+            setMessage("categoryMessage", "Rename canceled. The category was not changed.");
+            renderAdminCategories();
+            return;
+        }
+
+        if (button.dataset.saveCategory !== undefined) {
+            let row = button.closest(".admin-category-row");
+            let name = row.querySelector("input").value.trim();
+            if (name === "") {
+                setMessage("categoryMessage", "Enter a category name before saving.");
+                return;
+            }
+
+            let duplicate = store.categories.some(function (item) {
+                return item.id !== categoryId && item.name.trim().toLowerCase() === name.toLowerCase();
+            });
+            if (duplicate) {
+                setMessage("categoryMessage", "\"" + name + "\" already exists. Enter a different category name.");
+                return;
+            }
+
+            category.name = name;
+            editingCategoryId = null;
+            editingCategoryValue = null;
+            saveStore();
+            renderAdminCategories();
+            renderAdminCategoryOptions();
+            renderCategoryFilter();
+            renderProducts();
+            setMessage("categoryMessage", "Category renamed.");
+            return;
+        }
+
+        if (button.dataset.removeCategory !== undefined) {
+            let hasProducts = store.products.some(function (product) {
+                return Number(product.categoryId) === categoryId;
+            });
+            if (hasProducts) {
+                setMessage(
+                    "categoryMessage",
+                    category.name + " still contains products. Move or delete them first."
+                );
+                return;
+            }
+
+            if (!window.confirm("Delete the \"" + category.name + "\" category?")) {
+                return;
+            }
+
+            store.categories = store.categories.filter(function (item) {
+                return item.id !== categoryId;
+            });
+            saveStore();
+            renderAdminCategories();
+            renderAdminCategoryOptions();
+            renderCategoryFilter();
+            renderProducts();
+            setMessage("categoryMessage", "Category deleted.");
+        }
     });
 }
 

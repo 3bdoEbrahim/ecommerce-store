@@ -52,7 +52,7 @@ export async function initializeStore() {
     if (savedData !== null) {
         loadStore();
 
-        if (Array.isArray(store.products) && store.products.length > 0) {
+        if (Array.isArray(store.products)) {
             return;
         }
     }

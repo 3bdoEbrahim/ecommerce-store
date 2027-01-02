@@ -74,7 +74,7 @@
 
 **3. Validation**
 - Validate all product and category inputs.
-- Ensure prices are valid and stored in piastres.
+- Ensure prices are valid and stored in cents.
 - Ensure stock is a valid non-negative integer.
 - Ensure required fields are not empty.
 - Validate that the selected category exists.
@@ -132,8 +132,8 @@
 - Calculate each product's subtotal.
 - Calculate the Cart total.
 - Always get the current product price from the Products data instead of storing the price inside the Cart.
-- Perform all calculations in piastres to avoid floating-point errors.
-- Format the final displayed price in EGP.
+- Perform all calculations in cents to avoid floating-point errors.
+- Format the final displayed price in USD.
 
 **Important:** Cart data should follow the agreed structure:
 - `customerId`
@@ -213,9 +213,9 @@ All members must use the same agreed object properties without changing their na
 - Wishlist: `customerId, productIds`
 
 **2. Money Handling**
-- All internal calculations must use piastres.
-- Example: 35 EGP = 3500 piastres.
-- Convert to EGP only when displaying prices.
+- All internal calculations must use cents.
+- Example: USD 35.00 = 3500 cents.
+- Convert to USD only when displaying prices.
 
 **3. Shared Functions**
 

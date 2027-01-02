@@ -23,13 +23,13 @@
         <section class="form-card" id="adminLoginPanel">
             <p class="eyebrow">ADMINISTRATORS</p>
             <h2>Admin login</h2>
-            <form id="initialAdminForm">
-                <label for="initialAdminName">Full name</label>
-                <input id="initialAdminName" type="text" autocomplete="name" required>
-                <label for="initialAdminEmail">Email</label>
-                <input id="initialAdminEmail" type="email" autocomplete="email" required>
-                <button class="btn btn-primary btn-full" type="submit"> Create first admin </button>
-                <p id="initialAdminMessage" class="form-message" aria-live="polite"></p>
+            <form id="adminLoginForm">
+                <label for="adminLoginEmail">Admin email</label>
+                <input id="adminLoginEmail" type="email" autocomplete="username" required>
+                <label for="adminLoginCode">Shared code</label>
+                <input id="adminLoginCode" type="password" autocomplete="one-time-code" required>
+                <button class="btn btn-primary btn-full" type="submit">Login as admin</button>
+                <p id="adminLoginMessage" class="form-message" aria-live="polite"></p>
             </form>
         </section>
         <section class="form-card" id="initialAdminPanel" hidden>
@@ -41,8 +41,6 @@
                 <input id="initialAdminName" type="text" autocomplete="name" required>
                 <label for="initialAdminEmail">Email</label>
                 <input id="initialAdminEmail" type="email" autocomplete="email" required>
-                <label for="initialAdminPassword">Password</label>
-                <input id="initialAdminPassword" type="password" autocomplete="new-password" minlength="8" required>
                 <button class="btn btn-primary btn-full" type="submit">Create first admin</button>
                 <p id="initialAdminMessage" class="form-message" aria-live="polite"></p>
             </form>

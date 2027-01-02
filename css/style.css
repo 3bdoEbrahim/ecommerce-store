@@ -118,6 +118,8 @@ form label { display: block; margin: 14px 0 6px; color: #5e5045; font-size: 12px
 .product-price {
     font-weight: bold;
     margin: 12px 0;
+}
+
 .cart-line {
   display: flex;
   align-items: center;
@@ -159,4 +161,105 @@ form label { display: block; margin: 14px 0 6px; color: #5e5045; font-size: 12px
 #cartMessage {
   color: #b00020;
   margin-top: 12px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.admin-page-intro {
+  color: var(--muted);
+}
+
+.admin-page-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 18px;
+}
+
+.admin-page-link {
+  display: block;
+  color: inherit;
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.admin-page-link:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow);
+}
+
+.admin-page-link h2 {
+  margin-bottom: 8px;
+}
+
+.admin-page-link p {
+  margin-bottom: 0;
+  color: var(--muted);
+}
+
+.admin-product-row {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 16px;
+  margin-bottom: 16px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+}
+
+.admin-product-image {
+  width: 130px;
+  height: 130px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: white;
+  object-fit: contain;
+}
+
+.admin-product-details p {
+  margin: 0 0 6px;
+  overflow-wrap: anywhere;
+}
+
+.admin-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.admin-category-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.admin-category-row p {
+  margin: 0;
+}
+
+@media (max-width: 700px) {
+  .admin-nav {
+    justify-content: flex-start;
+  }
+
+  .admin-product-row {
+    grid-template-columns: 90px minmax(0, 1fr);
+  }
+
+  .admin-product-image {
+    width: 90px;
+    height: 90px;
+  }
+
+  .admin-product-row .admin-row-actions {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 520px) {
+  .admin-category-row {
+    grid-template-columns: 1fr;
+  }
 }
