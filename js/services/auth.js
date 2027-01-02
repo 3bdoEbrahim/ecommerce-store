@@ -1,78 +1,68 @@
-//Register, login, logout, admin and role checks
-
-// Authentication Services
-
+// Authentication 
 import { store, saveStore } from "../data.js";
-
+// Admin code 
+const ADMIN_PRACTICE_CODE = "SHOP10";
 // 1. Get Current User
-
 export function getCurrentUser() {
-
     let savedId = sessionStorage.getItem("ecommerce_active_user");
-
     if (savedId === null) {
         return null;
     }
-
     let account = store.accounts.find(function (item) {
         return item.id === Number(savedId);
     });
-
     return account || null;
 }
 
 function createAccount(name, email, password, role) {
-  name = name.trim();
-  email = email.trim().toLowerCase();
+    name = name.trim();
+    email = email.trim().toLowerCase();
+    if (name === "" || email === "") {
+        return "Name and email are required";
+    }
+    if (role === "customer" && password.trim() === "") {
+        return "Password is required";
+    }
+    let emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailPattern.test(email)) {
+        return "Invalid email format";
+    }
+    if (role === "customer" && password.length < 8) {
+        return "Password must be at least 8 characters";
+    }
+    let existingAccount = store.accounts.find(function (account) {
+        return account.email.toLowerCase() === email;
+    });
+    if (existingAccount !== undefined) {
+        return "Email already registered";
+    }
+    let newId = 1;
+    if (store.accounts.length > 0) {
+        let highestId = Math.max(
+            ...store.accounts.map(function (account) {
+                return account.id;
+            })
+        );
 
-  if (name === "" || email === "" || password.trim() === "") {
-    return "All fields are required";
-  }
+        newId = highestId + 1;
+    }
+    let newAccount = {
+        id: newId,
+        name: name,
+        email: email,
+        role: role
+    };
+    store.accounts.push(newAccount);
 
-  let emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!emailPattern.test(email)) {
-    return "Invalid email format";
-  }
-
-  if (password.length < 8) {
-    return "Password must be at least 8 characters";
-  }
-
-  let existingAccount = store.accounts.find(function (account) {
-    return account.email.toLowerCase() === email;
-  });
-  if (existingAccount !== undefined) {
-    return "Email already registered";
-  }
-
-  let newId = 1;
-  if (store.accounts.length > 0) {
-    let highestId = Math.max(
-      ...store.accounts.map(function (account) {
-        return account.id;
-      })
-    );
-
-    newId = highestId + 1;
-  }
-
-  let newAccount = {
-    id: newId,
-    name: name,
-    email: email,
-    role: role
-  };
-
-  let newCredentials = {
-    accountId: newId,
-    password: password
-  };
-
-  store.accounts.push(newAccount);
-  store.credentials.push(newCredentials);
-  saveStore();
-
-  return role === "admin" ? "Admin added successfully" : "Registration successful";
+    // Store credentials only for customers
+    if (role === "customer") {
+        store.credentials.push({
+            accountId: newId,
+            password: password
+        });
+    }
+    saveStore();
+    return role === "admin" ? "Admin added successfully" : "Registration successful";
 }
 
 // 2. Register a New Customer
@@ -120,8 +110,24 @@ export function loginCustomer(email, password) {
   return authenticate(email, password, "customer");
 }
 
-export function loginAdmin(email, password) {
-  return authenticate(email, password, "admin");
+export function loginAdmin(email, code) {
+    email = email.trim().toLowerCase();
+
+    if (email === "" || code.trim() === "") {
+        return "Email and practice code are required";
+    }
+
+    let account = store.accounts.find(function (item) {
+        return item.email.toLowerCase() === email && item.role === "admin";
+    });
+
+    if (account === undefined || code !== ADMIN_PRACTICE_CODE) {
+        return "Invalid administrator email or practice code";
+    }
+
+    sessionStorage.setItem("ecommerce_active_user", account.id);
+
+    return "Login successful";
 }
 
 // 4. Logout
@@ -135,27 +141,24 @@ export function logout() {
 
 
 // 5. Add a New Admin
+export function addAdmin(name, email) {
+    let currentUser = getCurrentUser();
 
-export function addAdmin(name, email, password) {
-  let currentUser = getCurrentUser();
+    if (currentUser === null || currentUser.role !== "admin") {
+        return "Access denied. Admin only";
+    }
 
-  if (currentUser === null || currentUser.role !== "admin") {
-    return "Access denied. Admin only";
-  }
-
-  return createAccount(name, email, password, "admin");
+    return createAccount(name, email, "", "admin");
 }
 
-export function createInitialAdmin(name, email, password) {
-  let existingAdmin = store.accounts.find(function (account) {
-    return account.role === "admin";
-  });
-
-  if (existingAdmin !== undefined) {
-    return "Initial administrator setup is already complete";
-  }
-
-  return createAccount(name, email, password, "admin");
+export function createInitialAdmin(name, email) {
+    let existingAdmin = store.accounts.find(function (account) {
+        return account.role === "admin";
+    });
+    if (existingAdmin !== undefined) {
+        return "Initial administrator setup is already complete";
+    }
+    return createAccount(name, email, "", "admin");
 }
 
 // 6. Check if user is logged in

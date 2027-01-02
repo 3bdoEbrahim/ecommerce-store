@@ -1,5 +1,11 @@
 # Haven Store - Frontend HTML/CSS starter
 
+## Admin Demo Login
+
+- Practice Code: SHOP10
+- Use a registered administrator email.
+- No real password is required.
+
 ## Included pages
 - index.html: home and product catalog
 - login.html: login form (includes a Practice Code input)
