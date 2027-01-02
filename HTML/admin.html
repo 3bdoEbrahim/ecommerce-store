@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | Haven Store</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <script type="module" src="../js/app.js"></script>
+    <script type="module" src="../js/orders.js"></script>
+</head>
+
+<body data-page="admin" hidden>
+    <header class="site-header"><a class="logo" href="index.html">Haven<span>Store</span></a>
+        <nav class="main-nav"><a href="index.html">View store</a><a href="orders.html">Orders</a></nav><button
+            id="logoutBtn" class="btn btn-outline" type="button">Logout</button>
+    </header>
+    <main class="container section">
+        <p class="eyebrow">STORE CONTROL</p>
+        <h1 class="page-title">Admin dashboard</h1>
+        <div class="admin-tabs"><a class="tab active" href="#products">Products</a><a class="tab"
+                href="#categories">Categories</a><a class="tab" href="#admins">Admins</a><a class="tab"
+                href="#orders">Orders</a></div>
+        <section id="products" class="content-panel">
+            <h2>Manage products</h2>
+            <form id="productForm" class="admin-form"><input id="productName" placeholder="Product name"
+                    aria-label="Product name" required><input id="productPrice" type="number" min="0" step="0.01"
+                    placeholder="Price (EGP)" aria-label="Price" required><input id="productStock" type="number" min="0"
+                    step="1" placeholder="Stock" aria-label="Stock" required><select id="productCategory"
+                    aria-label="Category" required>
+                    <option value="">Choose category</option>
+                </select><input id="productImage" type="url" placeholder="Image URL (optional)"
+                    aria-label="Image URL"><input id="productDescription" placeholder="Description (optional)"
+                    aria-label="Description"><button class="btn btn-primary" type="submit">Add product</button></form>
+            <p id="productMessage" class="form-message" aria-live="polite"></p>
+            <div id="adminProductsContainer"></div>
+        </section>
+        <section id="categories" class="content-panel">
+            <h2>Manage categories</h2>
+            <form id="categoryForm" class="admin-form"><input id="categoryName" placeholder="Category name"
+                    aria-label="Category name" required><button class="btn btn-primary" type="submit">Add category</button>
+            </form>
+            <p id="categoryMessage" class="form-message" aria-live="polite"></p>
+            <div id="adminCategoriesContainer"></div>
+        </section>
+        <section id="admins" class="content-panel">
+            <h2>Add admin</h2>
+            <form id="addAdminForm" class="admin-form"><input id="adminName" placeholder="Full name"
+                    aria-label="Full name"><input id="adminEmail" type="email" placeholder="Email"
+                    aria-label="Email"><input id="adminPassword" type="password" placeholder="Password (8+ characters)"
+                    aria-label="Password"><button class="btn btn-primary" type="submit">Add admin</button></form>
+            <p id="adminMessage" class="form-message" aria-live="polite"></p>
+            <div id="adminAccountsContainer"></div>
+        </section>
+        <section id="orders" class="content-panel">
+            <h2>Manage orders</h2>
+            <div id="adminOrdersContainer" aria-live="polite">Loading orders...</div>
+        </section>
+    </main>
+    <footer class="site-footer">© 2026 Haven Store.</footer>
+</body>
+
+</html>

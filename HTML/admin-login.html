@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login | Haven Store</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <script type="module" src="../js/app.js"></script>
+</head>
+
+<body data-page="admin-login">
+    <header class="site-header">
+        <a class="logo" href="index.html">Haven<span>Store</span></a>
+        <nav class="main-nav"><a href="index.html">Store</a><a href="login.html">Customer login</a></nav>
+    </header>
+    <main class="auth-layout">
+        <section class="auth-intro">
+            <p class="eyebrow">STORE CONTROL</p>
+            <h1>Administrator<br><em>access.</em></h1>
+            <p>Sign in to manage products, categories, orders, and administrator accounts.</p>
+        </section>
+        <section class="form-card" id="adminLoginPanel">
+            <p class="eyebrow">ADMINISTRATORS</p>
+            <h2>Admin login</h2>
+            <form id="adminLoginForm">
+                <label for="adminLoginEmail">Email</label>
+                <input id="adminLoginEmail" type="email" autocomplete="username" required>
+                <label for="adminLoginPassword">Password</label>
+                <input id="adminLoginPassword" type="password" autocomplete="current-password" required>
+                <button class="btn btn-primary btn-full" type="submit">Login as admin</button>
+                <p id="adminLoginMessage" class="form-message" aria-live="polite"></p>
+            </form>
+        </section>
+        <section class="form-card" id="initialAdminPanel" hidden>
+            <p class="eyebrow">ONE-TIME SETUP</p>
+            <h2>Create the first admin</h2>
+            <p>No administrator account exists yet. Set up the first one to unlock the admin dashboard.</p>
+            <form id="initialAdminForm">
+                <label for="initialAdminName">Full name</label>
+                <input id="initialAdminName" type="text" autocomplete="name" required>
+                <label for="initialAdminEmail">Email</label>
+                <input id="initialAdminEmail" type="email" autocomplete="email" required>
+                <label for="initialAdminPassword">Password</label>
+                <input id="initialAdminPassword" type="password" autocomplete="new-password" minlength="8" required>
+                <button class="btn btn-primary btn-full" type="submit">Create first admin</button>
+                <p id="initialAdminMessage" class="form-message" aria-live="polite"></p>
+            </form>
+        </section>
+    </main>
+    <footer class="site-footer">© 2026 Haven Store.</footer>
+</body>
+
+</html>

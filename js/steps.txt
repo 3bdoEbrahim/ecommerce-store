@@ -1,0 +1,243 @@
+# JavaScript E-Commerce Project – Team Work Distribution
+
+هنقسم المشروع على 4 أعضاء، وكل عضو مسؤول عن مجموعة Features محددة، بحيث نقدر نشتغل بالتوازي ونجمع الأجزاء مع بعض في مرحلة الـ Integration.
+
+## A – Accounts & Authentication
+
+**1. Registration**
+- Implement the Register feature.
+- Allow new customers to create accounts.
+- Validate user inputs (name, email, password, etc.).
+- Check that the email is not already registered.
+- Save the new account with the correct role: `"customer"`.
+
+**2. Login**
+- Implement the Login feature.
+- Validate the entered credentials.
+- Check the shared Practice Code: `SHOP10`.
+- Identify the logged-in user's account and role.
+- Handle invalid login attempts with clear feedback.
+
+**3. Add Admin**
+- Allow an existing Admin to create another Admin account.
+- Validate the new Admin's information.
+- Save the new account with role: `"admin"`.
+- Prevent customers from accessing this feature.
+
+**4. Logout**
+- Implement Logout functionality.
+- Clear the active user session.
+- Redirect the user to the appropriate page after logout.
+
+**5. Role Checks & Access Control**
+- Check the current user's role before allowing access to protected features.
+- Customers must not access Admin Management features.
+- Admins must have access to Admin features.
+- Handle cases where no user is logged in.
+
+**6. Load / Save**
+- Implement the shared storage functions:
+  - `loadStore()`
+  - `saveStore()`
+- Load the initial data from the agreed data source.
+- Save and retrieve the application data using localStorage.
+- Use the agreed storage keys:
+  - localStorage: `"ecommerce_store_v1"`
+  - sessionStorage: `"ecommerce_active_user"`
+- Coordinate with the other members because all features depend on the shared data.
+
+---
+
+## B – Admin Management (Categories & Products)
+
+**1. Category CRUD**
+- Implement Category Management for Admin.
+- Add new categories.
+- Display all existing categories.
+- Edit category names.
+- Delete categories.
+- Validate category information and prevent duplicate or invalid entries.
+
+**2. Product CRUD**
+- Implement Product Management for Admin.
+- Add new products with their required information:
+  - Name
+  - Image
+  - Category ID
+  - Price
+  - Description
+  - Stock
+- Display all products.
+- Edit existing products.
+- Delete products.
+- Make sure every product is linked to a valid category using `categoryId`.
+
+**3. Validation**
+- Validate all product and category inputs.
+- Ensure prices are valid and stored in piastres.
+- Ensure stock is a valid non-negative integer.
+- Ensure required fields are not empty.
+- Validate that the selected category exists.
+
+**4. Protect Related Records**
+- Prevent deleting a category if it is still associated with products.
+- Prevent deleting a product if it belongs to a Pending Order.
+- When deleting a product, remove its references from Carts and Wishlists.
+- Preserve historical Order information even if a product is deleted.
+
+---
+
+## C – Customer Shopping
+
+**1. Catalog**
+- Display all available products to customers.
+- Show product information:
+  - Product Name
+  - Image
+  - Price
+  - Description
+  - Category
+  - Stock availability
+- Display products in an organized layout.
+- Handle cases where there are no products available.
+
+**2. Category Filter**
+- Display the available categories.
+- Allow customers to filter products by category.
+- Display only products belonging to the selected category.
+- Provide an option to display all products again.
+
+**3. Wishlist**
+- Allow customers to add products to their Wishlist.
+- Display the customer's saved Wishlist products.
+- Allow customers to remove products from the Wishlist.
+- Prevent duplicate products in the Wishlist.
+- Keep each customer's Wishlist separate.
+
+**4. Cart**
+- Allow customers to add products to their Cart.
+- Display Cart items with their product information.
+- Allow customers to remove products from the Cart.
+- Display the quantity of each product.
+- Keep each customer's Cart separate.
+
+**5. Quantity Validation**
+- Prevent adding products with `stock = 0`.
+- Ensure quantity is an integer greater than or equal to 1.
+- Prevent the requested quantity from exceeding available stock.
+- When the same product is added more than once, update its existing Cart line instead of creating a duplicate line.
+- Revalidate quantity whenever the Cart is updated.
+
+**6. Cart Calculations**
+- Calculate each product's subtotal.
+- Calculate the Cart total.
+- Always get the current product price from the Products data instead of storing the price inside the Cart.
+- Perform all calculations in piastres to avoid floating-point errors.
+- Format the final displayed price in EGP.
+
+**Important:** Cart data should follow the agreed structure:
+- `customerId`
+- `lines`: each line contains `productId` and `quantity`.
+
+---
+
+## D – Orders & Checkout
+
+**1. Checkout**
+- Implement the Checkout process.
+- Allow customers to proceed with their Cart.
+- Validate that the Cart is not empty.
+- Recheck product availability and stock.
+- Recheck current prices before creating the Order.
+- Handle cases where stock or prices have changed.
+- Prevent multiple submissions of the same Checkout request.
+- Clear the Cart only after successful Order creation.
+
+**2. Order Creation**
+- Create a new Order after successful Checkout.
+- Generate a unique Order ID.
+- Store the customer's ID, date, status, lines, and total.
+- Create Order Lines containing:
+  - `productId`
+  - `name`
+  - `unitPrice`
+  - `quantity`
+- Save the product name and unit price as a snapshot at the time of ordering.
+- Set the initial Order status to `pending` according to the agreed status convention.
+
+**3. Order History**
+- Display the logged-in customer's previous Orders.
+- Show Order details, including:
+  - Order ID
+  - Date
+  - Products
+  - Quantities
+  - Prices
+  - Total
+  - Status
+- Make sure customers can only view their own Orders.
+
+**4. Confirm Order**
+- Allow Admin to confirm a Pending Order.
+- Before confirmation, check the stock availability of all products in the Order.
+- Validate all products first before deducting any stock.
+- If all products are available, confirm the Order and deduct the required stock.
+- If any product is unavailable, do not partially deduct stock.
+
+**5. Reject Order**
+- Allow Admin to reject a Pending Order.
+- Update the Order status to rejected.
+- Do not deduct any stock when rejecting an Order.
+- Prevent invalid status transitions.
+
+**6. Stock Deduction**
+- Handle stock deduction during Order confirmation only.
+- Deduct the ordered quantities from the corresponding products.
+- Make sure stock is not deducted during Add to Cart or Checkout.
+- Prevent stock from becoming negative.
+
+---
+
+## Shared Rules & Responsibilities
+
+**1. Data Structure**
+
+All members must use the same agreed object properties without changing their names:
+
+- Product: `id, name, image, categoryId, price, description, stock`
+- Category: `id, name`
+- Account: `id, name, email, role`
+- Order: `id, customerId, date, status, lines, total`
+- Order Line: `productId, name, unitPrice, quantity`
+- Cart: `customerId, lines`
+- Wishlist: `customerId, productIds`
+
+**2. Money Handling**
+- All internal calculations must use piastres.
+- Example: 35 EGP = 3500 piastres.
+- Convert to EGP only when displaying prices.
+
+**3. Shared Functions**
+
+Use the agreed function names:
+- `loadStore()` / `saveStore()`
+- `getProducts()` / `getProductById(id)`
+- `getCart()` / `saveCart(cart)` / `getCartTotal()`
+- `addToWishlist(id)` / `removeFromWishlist(id)`
+
+Coordinate before changing or adding shared function contracts.
+
+**4. GitHub Workflow**
+- Each member works on their own branch.
+- No direct pushes to `main`.
+- Commit changes regularly with clear commit messages.
+- Merge through Pull Requests after reviewing the changes.
+- Coordinate before editing shared files to avoid merge conflicts.
+
+**5. Integration & Testing**
+- Every member should test their features independently.
+- After completing the individual tasks, we will integrate all branches.
+- Test the complete flow from Registration and Login to Shopping, Checkout, and Order Confirmation.
+- Fix integration issues together before the final submission.
+
+**Important:** Each member is responsible not only for implementing their feature, but also for making sure it works correctly with the shared data and the other members' features.
