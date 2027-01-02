@@ -1,32 +1,77 @@
-# Haven Store - Frontend HTML/CSS starter
+# Haven Store
 
-## Admin Demo Login
+A browser-based storefront demo built with HTML, CSS, and JavaScript ES modules. It includes customer shopping flows and a separate administrator area.
 
-- Practice Code: SHOP10
-- Use a registered administrator email.
-- No real password is required.
+## Run locally
 
-## Included pages
-- index.html: home and product catalog
-- login.html: login form (includes a Practice Code input)
-- register.html: customer registration
-- cart.html: shopping cart
-- wishlist.html: wishlist
-- checkout.html: checkout
-- orders.html: customer order history
-- admin.html: admin dashboard sections for products, categories, admins, and orders
-- admin-login.html: separate administrator login and one-time setup for the first admin
-- css/style.css: shared beige/brown responsive styling
+The app loads JSON data and JavaScript modules, so serve it over HTTP instead of opening the HTML files directly.
 
-## Existing project data
-Keep your existing `data/products.json` and `data/categories.json` files. This starter does not overwrite or replace them.
+From the project root, run:
 
-## Important integration note
-The home catalog, customer/admin authentication, cart, wishlist, and admin product/category/account forms are wired through `js/app.js`. Checkout and order flows remain starter placeholders.
+```powershell
+python -m http.server 8000
+```
 
-Open `HTML/admin-login.html` to create the first administrator, then sign in there to manage the store. Administrator role checks in this front-end demo use local storage and are not a substitute for server-side authentication.
+On Windows, `py -m http.server 8000` can be used if the `python` command is unavailable. Then open:
 
-All HTML pages are in the project root, so a redirect from any page can use:
-`window.location.href = "login.html";`
+- Store: <http://localhost:8000/index.html>
+- Admin login: <http://localhost:8000/HTML/admin-login.html>
 
-Adjust this if you later move pages into subfolders.
+There is no package installation or build step.
+
+## Customer features
+
+- Register and log in with a customer email and password.
+- Browse and filter the product catalog by category.
+- Add products to a cart or wishlist.
+- Review the cart, place an order, and view order history.
+
+## Administrator access
+
+### Shared administrator code
+
+**Shared code: `SHOP10`**
+
+This is a demo code, not a real password. The administrator login requires an existing administrator email and this shared code.
+
+### First administrator setup
+
+1. Open `HTML/admin-login.html`.
+2. If this browser's store has no administrator yet, create the first administrator with a name and email.
+3. Sign in with that email and the shared code `SHOP10`.
+
+If an administrator already exists, the page shows the login form instead of first-admin setup.
+
+After signing in, use the dashboard to open separate pages for:
+
+- `HTML/admin-products.html` — view product images and all product fields; add, edit, or delete products.
+- `HTML/admin-categories.html` — add, rename, and delete categories.
+- `HTML/admin-accounts.html` — view administrators and add an administrator.
+- `HTML/admin-orders.html` — review and manage orders.
+
+Product and category changes are validated before saving. Deleting a category that still has products is blocked. Deleting a product in a pending order is blocked; when deletion is allowed, its cart and wishlist references are removed and existing order history is preserved.
+
+## Data and currency
+
+- `data/products.json` and `data/categories.json` provide the initial catalog data.
+- The app saves the current store data in browser `localStorage` under `ecommerce_store_v1`. Data is local to that browser and does not sync to another device.
+- Prices are displayed in USD and stored internally as integer cents.
+
+## Project layout
+
+```text
+index.html                 Storefront
+HTML/                      Customer and administrator pages
+css/style.css              Shared styles
+js/app.js                  Storefront and administrator UI
+js/checkout.js             Checkout and order creation
+js/orders.js               Customer and administrator order views
+js/data.js                 Store initialization and browser persistence
+js/services/               Authentication, cart, product, and wishlist services
+data/                      Initial categories and products
+```
+
+## Demo limitations
+
+This project has no backend. Accounts, products, carts, wishlists, and orders are stored in the browser. 
+The shared administrator code is present in client-side JavaScript, so this demo authentication must not be used to protect a production store or real customer data.
