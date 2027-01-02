@@ -1,5 +1,5 @@
 import { money, showLines } from "./orderLines.js";
-import { loadStore } from "./data.js";
+import { loadStore, saveStore, store } from "./data.js";
 import { getCurrentUser } from "./services/auth.js";
 import { getCart, getCartTotal } from "./services/cart.js";
 import { getProductById } from "./services/product.js";
@@ -10,7 +10,7 @@ var button = document.getElementById("confirmOrderBtn");
 var message = document.getElementById("checkoutMessage");
 var reviewedLines = [];
 
-function showCheckout(review) {
+function showCheckout(submit) {
     summary.textContent = "";
     total.textContent = money(0);
     button.disabled = true;
@@ -74,14 +74,42 @@ function showCheckout(review) {
 
         if (changed && previousLines.length > 0) {
             message.textContent = "Your cart changed. Review the updated items and total again.";
-        } else if (review && !changed) {
-            message.textContent = "Prices and stock checked.";
+        } else if (submit && !changed) {
+            placeOrder(cart, lines, amount);
         }
     } catch (error) {
         button.disabled = true;
         summary.textContent = "";
         message.textContent = "Could not read your cart. Refresh the page to try again.";
     }
+}
+
+function placeOrder(cart, lines, amount) {
+    button.disabled = true;
+    var order = {
+        id: Date.now(),
+        customerId: cart.customerId,
+        date: new Date().toISOString(),
+        status: "pending",
+        lines: lines,
+        total: amount
+    };
+
+    var savedLines = cart.lines;
+    store.orders.push(order);
+    cart.lines = [];
+
+    try {
+        saveStore();
+    } catch (error) {
+        store.orders.pop();
+        cart.lines = savedLines;
+        button.disabled = false;
+        message.textContent = "Could not save your order. Your cart is still available. Try again.";
+        return;
+    }
+
+    message.textContent = "Order #" + order.id + " placed. Status: Pending.";
 }
 
 button.addEventListener("click", function () {
