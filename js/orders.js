@@ -1,6 +1,8 @@
-import { store, loadStore } from "./data.js";
+import { store, loadStore, saveStore } from "./data.js";
 import { money, showLines } from "./orderLines.js";
-import { getCurrentUser } from "./services/auth.js";
+import { getProductById } from "./services/product.js";
+import { renderAdminProducts } from "./app.js";
+import { isAdmin, getCurrentUser } from "./services/auth.js";
 
 var adminPage = document.getElementById("adminOrdersContainer");
 var container = adminPage || document.getElementById("ordersContainer");
@@ -28,7 +30,71 @@ function showOrder(order, admin) {
     showLines(card, order.lines);
     addText(card, "strong", "Total: " + money(order.total));
 
+    if (admin && order.status === "pending") {
+        var button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn btn-primary";
+        button.textContent = "Confirm order";
+        button.onclick = function () {
+            confirmOrder(order.id);
+        };
+        card.appendChild(button);
+    }
     container.appendChild(card);
+}
+
+function confirmOrder(id) {
+    try {
+        loadStore();
+        if (!isAdmin()) {
+            showOrders();
+            return;
+        }
+
+        var order = store.orders.find(function (order) {
+            return order.id === id;
+        });
+
+        if (!order || order.status !== "pending" || !order.lines.length) {
+            showOrders();
+            return;
+        }
+
+        var remaining = {};
+        for (var i = 0; i < order.lines.length; i++) {
+            var line = order.lines[i];
+            var product = getProductById(line.productId);
+            if (!product || !Number.isInteger(product.stock) || !Number.isInteger(line.quantity) || line.quantity < 1) {
+                alert(line.name + " is unavailable or has invalid data. Check the order and stock.");
+                return;
+            }
+
+            if (remaining[product.id] === undefined) {
+                remaining[product.id] = product.stock;
+            }
+            var available = remaining[product.id];
+            if (available < line.quantity) {
+                alert(line.name + " has only " + available + " available. Update stock and try again.");
+                return;
+            }
+            remaining[product.id] = available - line.quantity;
+        }
+
+        store.products.forEach(function (product) {
+            if (remaining[product.id] !== undefined) {
+                product.stock = remaining[product.id];
+            }
+        });
+        order.status = "confirmed";
+        saveStore();
+    } catch (error) {
+        showOrders();
+        alert("Could not confirm the order. Refresh the page and try again.");
+        return;
+    }
+
+    showOrders();
+    renderAdminProducts();
 }
 
 function showOrders() {

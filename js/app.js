@@ -512,7 +512,7 @@ function renderAdminCategoryOptions() {
     });
 }
 
-function renderAdminProducts() {
+export function renderAdminProducts() {
     let container = document.getElementById("adminProductsContainer");
     if (container === null) {
         return;
