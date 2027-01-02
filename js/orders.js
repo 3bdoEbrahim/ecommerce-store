@@ -31,19 +31,65 @@ function showOrder(order, admin) {
     addText(card, "strong", "Total: " + money(order.total));
 
     if (admin && order.status === "pending") {
-        var button = document.createElement("button");
-        button.type = "button";
-        button.className = "btn btn-primary";
-        button.textContent = "Confirm order";
-        button.onclick = function () {
-            confirmOrder(order.id);
-        };
-        card.appendChild(button);
+        var actions = document.createElement("div");
+        actions.className = "summary-row";
+        addButton(actions, order.id, "Confirm order", "confirmed", "btn-primary");
+        addButton(actions, order.id, "Reject order", "rejected", "btn-outline");
+        card.appendChild(actions);
     }
     container.appendChild(card);
 }
 
-function confirmOrder(id) {
+function addButton(parent, id, label, status, style) {
+    var button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn " + style;
+    button.textContent = label;
+    button.onclick = function () {
+        updateOrder(id, status);
+    };
+    parent.appendChild(button);
+}
+
+function deductStock(order) {
+    if (!order.lines.length) {
+        alert("This order has no items.");
+        return false;
+    }
+
+    var remaining = {};
+    for (var i = 0; i < order.lines.length; i++) {
+        var line = order.lines[i];
+        var product = getProductById(line.productId);
+        if (!product || !Number.isInteger(product.stock) || !Number.isInteger(line.quantity) || line.quantity < 1) {
+            alert(line.name + " is unavailable or has invalid data. Check the order and stock.");
+            return false;
+        }
+
+        if (remaining[product.id] === undefined) {
+            remaining[product.id] = product.stock;
+        }
+        var available = remaining[product.id];
+        if (available < line.quantity) {
+            alert(line.name + " has only " + available + " available. Update stock and try again.");
+            return false;
+        }
+        remaining[product.id] = available - line.quantity;
+    }
+
+    store.products.forEach(function (product) {
+        if (remaining[product.id] !== undefined) {
+            product.stock = remaining[product.id];
+        }
+    });
+    return true;
+}
+
+function updateOrder(id, status) {
+    if (status !== "confirmed" && status !== "rejected") {
+        return;
+    }
+
     try {
         loadStore();
         if (!isAdmin()) {
@@ -55,46 +101,27 @@ function confirmOrder(id) {
             return order.id === id;
         });
 
-        if (!order || order.status !== "pending" || !order.lines.length) {
+        if (!order || order.status !== "pending") {
             showOrders();
             return;
         }
 
-        var remaining = {};
-        for (var i = 0; i < order.lines.length; i++) {
-            var line = order.lines[i];
-            var product = getProductById(line.productId);
-            if (!product || !Number.isInteger(product.stock) || !Number.isInteger(line.quantity) || line.quantity < 1) {
-                alert(line.name + " is unavailable or has invalid data. Check the order and stock.");
-                return;
-            }
-
-            if (remaining[product.id] === undefined) {
-                remaining[product.id] = product.stock;
-            }
-            var available = remaining[product.id];
-            if (available < line.quantity) {
-                alert(line.name + " has only " + available + " available. Update stock and try again.");
-                return;
-            }
-            remaining[product.id] = available - line.quantity;
+        if (status === "confirmed" && !deductStock(order)) {
+            return;
         }
 
-        store.products.forEach(function (product) {
-            if (remaining[product.id] !== undefined) {
-                product.stock = remaining[product.id];
-            }
-        });
-        order.status = "confirmed";
+        order.status = status;
         saveStore();
     } catch (error) {
         showOrders();
-        alert("Could not confirm the order. Refresh the page and try again.");
+        alert("Could not save the order decision. Refresh the page and try again.");
         return;
     }
 
     showOrders();
-    renderAdminProducts();
+    if (status === "confirmed") {
+        renderAdminProducts();
+    }
 }
 
 function showOrders() {
