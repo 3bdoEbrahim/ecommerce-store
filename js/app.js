@@ -162,7 +162,6 @@ function getCartTotal() {
   });
   return totalPiastres / 100;
 }
-
 function renderCart() {
   let container = document.getElementById("cartContainer");
   let message = document.getElementById("cartMessage");
@@ -185,6 +184,11 @@ function renderCart() {
     let row = document.createElement("div");
     row.className = "cart-line";
     row.innerHTML =
+      "<img src='" +
+      product.image +
+      "' alt='" +
+      product.name +
+      "'>" +
       "<p>" +
       product.name +
       " - EGP " +
