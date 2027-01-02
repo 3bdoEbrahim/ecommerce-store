@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Checkout | Haven Store</title>
     <link rel="stylesheet" href="../css/style.css">
-    <script type="module" src="../js/app.js"></script>
+    <script type="module" src="../js/checkout.js"></script>
 </head>
 
 <body data-page="checkout">
@@ -17,9 +17,9 @@
         <p class="eyebrow">ALMOST THERE</p>
         <h1 class="page-title">Checkout</h1>
         <section class="content-panel">
-            <div id="checkoutSummary" class="empty-state">Your order summary will appear here.</div>
-            <div class="summary-row"><span>Total</span><strong id="checkoutTotal">EGP 0.00</strong></div><button
-                id="confirmOrderBtn" class="btn btn-primary btn-full" type="button">Confirm order</button>
+            <div id="checkoutSummary">Loading cart...</div>
+            <div class="summary-row"><span>Total</span><strong id="checkoutTotal">USD 0.00</strong></div><button
+                id="confirmOrderBtn" class="btn btn-primary btn-full" type="button" disabled>Review order</button>
             <p id="checkoutMessage" class="form-message" aria-live="polite"></p>
         </section>
     </main>
